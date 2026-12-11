@@ -4,7 +4,6 @@ mod modules;
 #[cfg(test)]
 mod test_utils;
 
-use atty::Stream;
 use core::Core;
 use modules::{
     helper::{CliOverrides, handle_args},
@@ -14,20 +13,35 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 use std::{
     collections::HashSet,
-    io::{self, Read},
+    io::{self, IsTerminal, Read},
 };
 use unicode_width::UnicodeWidthStr;
 
 static ANSI_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"\x1b\[[0-9;]*m").expect("valid ANSI regex"));
 
+/// Restores the default `SIGPIPE` behavior so `infors | head` exits quietly
+/// instead of panicking when the reader closes the pipe.
+#[cfg(unix)]
+fn restore_sigpipe() {
+    // SAFETY: resetting a signal disposition to the default handler is safe.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
+#[cfg(not(unix))]
+fn restore_sigpipe() {}
+
 fn main() {
+    restore_sigpipe();
+
     let mut args = std::env::args();
     args.next(); // skip binary name
 
     let overrides = match handle_args(&mut args) {
         Ok(map) => map,
-        Err(_) => return,
+        Err(code) => std::process::exit(code),
     };
 
     if !overrides.use_defaults && overrides.config_path.is_none() {
@@ -40,128 +54,150 @@ fn main() {
     }
 
     let mut pipe_input = String::new();
-    if !atty::is(Stream::Stdin) {
+    if !io::stdin().is_terminal() {
         io::stdin()
             .read_to_string(&mut pipe_input)
             .expect("Failed to read from stdin");
     }
 
-    let simple_run = overrides.flags.is_empty()
-        && overrides.only_modules.is_none()
-        && overrides.hide_modules.is_empty()
-        && overrides.config_path.is_none()
-        && !overrides.use_defaults;
-
-    let mut core = if simple_run {
-        Core::new()
+    let config = if overrides.use_defaults {
+        config::default_config()
     } else {
-        let config = if overrides.use_defaults {
-            config::default_config()
-        } else {
-            match config::load_config_at(overrides.config_path.as_deref()) {
-                Ok(cfg) => cfg,
-                Err(err) => {
-                    eprintln!("{err}");
-                    return;
-                }
+        match config::load_config_at(overrides.config_path.as_deref()) {
+            Ok(cfg) => cfg,
+            Err(err) => {
+                eprintln!("{err}");
+                std::process::exit(1);
             }
-        };
-
-        let mut flags = config.flags.clone();
-        let mut layout = if config.layout.is_empty() {
-            config::default_layout()
-        } else {
-            config.layout.clone()
-        };
-
-        if let Err(err) = apply_flag_overrides(&mut flags, &overrides) {
-            eprintln!("{err}");
-            return;
         }
-        apply_layout_overrides(&mut layout, &overrides);
-
-        Core::new_with(flags, layout)
     };
+
+    let mut flags = config.flags.clone();
+    let mut layout = if config.layout.is_empty() {
+        config::default_layout()
+    } else {
+        config.layout.clone()
+    };
+
+    if let Err(err) = apply_flag_overrides(&mut flags, &overrides) {
+        eprintln!("{err}");
+        std::process::exit(1);
+    }
+
+    if let Some(module_names) = &overrides.modules {
+        layout = module_names
+            .iter()
+            .map(|name| {
+                config::settings::LayoutItem::Module(config::settings::ModuleEntry {
+                    module_type: Some(name.clone()),
+                    ..Default::default()
+                })
+            })
+            .collect();
+    }
+
+    apply_layout_overrides(&mut layout, &overrides);
+
+    let logo_config = config.logo.clone().unwrap_or_default();
+    let mut core = Core::new_with(flags, layout).with_logo(logo_config.clone());
+
+    if overrides.donut {
+        let (ascii, colors) = core.get_ascii_and_colors();
+        let logo = if pipe_input.trim().is_empty() {
+            ascii.as_str()
+        } else {
+            pipe_input.as_str()
+        };
+        modules::donut::run(logo, &colors, !overrides.no_color);
+        return;
+    }
+
+    if overrides.json {
+        match core.get_json() {
+            Ok(json) => println!("{json}"),
+            Err(err) => {
+                eprintln!("{err}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
 
     let info_layout = core.get_info_layout();
     let (ascii, colors) = core.get_ascii_and_colors();
 
-    if !pipe_input.is_empty() {
-        print_ascii_and_info(
-            &pipe_input,
-            &colorize_text(info_layout, &colors)
-                .lines()
-                .map(|l| l.to_string())
-                .collect::<Vec<_>>(),
-        );
+    let no_color = overrides.no_color || std::env::var_os("NO_COLOR").is_some();
+    let plain = |text: String| {
+        if no_color {
+            ANSI_REGEX.replace_all(&text, "").to_string()
+        } else {
+            text
+        }
+    };
+
+    let logo = if pipe_input.trim().is_empty() {
+        ascii
     } else {
-        print_ascii_and_info(
-            &colorize_text(ascii, &colors),
-            &colorize_text(info_layout, &colors)
-                .lines()
-                .map(|l| l.to_string())
-                .collect::<Vec<_>>(),
-        );
-    }
+        pipe_input
+    };
+
+    print_ascii_and_info(
+        &plain(colorize_text(logo, &colors)),
+        &plain(colorize_text(info_layout, &colors))
+            .lines()
+            .map(|l| l.to_string())
+            .collect::<Vec<_>>(),
+        &logo_config.padding,
+    );
 }
 
 /// Prints the ASCII art block and info lines side-by-side.
 ///
-/// This function is responsible for rendering the ASCII art block and
-/// the info lines side-by-side. If the ASCII art block is taller than
-/// the info block, the remaining lines are filled with whitespace.
-/// Otherwise, the info lines are printed below the ASCII art block.
-///
-/// The function takes two arguments: `ascii` is the ASCII art block as
-/// a string, and `info_lines` is a vector of strings representing the
-/// info lines. The function will split the ASCII art block into lines
-/// and calculate the maximum visible width of the lines. It will then
-/// print the ASCII art block and info lines side-by-side, with the
-/// info lines starting at a column determined by the maximum visible
-/// width of the ASCII art block.
-fn print_ascii_and_info(ascii: &str, info_lines: &[String]) {
-    // println!();
-    let ascii_lines: Vec<&str> = ascii.lines().collect();
-    let info_lines = info_lines.iter().map(|s| s.as_str()).collect::<Vec<_>>();
+/// Rows are zipped so the logo and the information column never overwrite
+/// each other: each line prints the ASCII row padded to the widest visible
+/// ASCII width, then the matching info line. This also produces clean
+/// sequential output when redirected to a file or pipe.
+fn print_ascii_and_info(
+    ascii: &str,
+    info_lines: &[String],
+    padding: &config::settings::LogoPadding,
+) {
+    for _ in 0..padding.top {
+        println!();
+    }
 
-    let ascii_count = ascii_lines.len();
-    let info_count = info_lines.len();
-    let mut total_lines = ascii_count.max(info_count);
+    let indent = " ".repeat(padding.left);
+    let ascii_lines: Vec<String> = ascii
+        .lines()
+        .map(|line| format!("{indent}{line}"))
+        .collect();
 
-    // Calculate the max visible width of ASCII lines
+    let visible_width =
+        |line: &str| UnicodeWidthStr::width(ANSI_REGEX.replace_all(line, "").as_ref());
+
     let max_ascii_width = ascii_lines
         .iter()
-        .map(|line| {
-            let stripped = ANSI_REGEX.replace_all(line, "");
-            UnicodeWidthStr::width(stripped.as_ref())
-        })
+        .map(|line| visible_width(line))
         .max()
         .unwrap_or(0);
 
-    let print_column = if max_ascii_width > 0 {
-        max_ascii_width + 4 // info column start
-    } else {
-        0
-    };
+    let total_lines = ascii_lines.len().max(info_lines.len());
 
-    for line in &ascii_lines {
-        println!("{line}");
-    }
+    for index in 0..total_lines {
+        let left = ascii_lines.get(index).map(String::as_str).unwrap_or("");
+        let right = info_lines.get(index).map(String::as_str).unwrap_or("");
 
-    // Move cursor back up to start of ASCII block
-    let move_up = ascii_lines.len();
-    print!("\x1b[{}A", move_up);
-    std::io::Write::flush(&mut std::io::stdout()).unwrap();
+        if right.is_empty() {
+            println!("{left}");
+            continue;
+        }
 
-    total_lines -= info_lines.len();
-
-    for info_line in info_lines.iter() {
-        print!("\x1b[{}G", print_column);
-        println!("{info_line}");
-    }
-
-    for _ in 0..total_lines {
-        println!();
+        let gap = if max_ascii_width == 0 {
+            0
+        } else {
+            max_ascii_width.saturating_sub(visible_width(left)) + 4 + padding.right
+        };
+        println!("{left}{:gap$}{right}", "");
     }
 }
 
@@ -217,6 +253,15 @@ fn apply_flag_overrides(
                 return Err(format!("Invalid value for --disk-subtitle: {}", value));
             }
         }
+    }
+
+    if let Some(value) = overrides.flags.get("disk_paths") {
+        flags.disk_paths = value
+            .split(',')
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .map(str::to_string)
+            .collect();
     }
 
     if let Some(value) = overrides.flags.get("memory_unit") {
@@ -400,7 +445,7 @@ fn layout_item_key(item: &config::settings::LayoutItem) -> Option<String> {
             .eq_ignore_ascii_case("break")
             .then(|| "break".to_string()),
         config::settings::LayoutItem::Module(module) => {
-            module.field_name().map(|name| normalize_module_name(name))
+            module.field_name().map(normalize_module_name)
         }
     }
 }

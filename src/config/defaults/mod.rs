@@ -9,6 +9,9 @@ pub const DEFAULT_CONFIG: &str = r#"// ===============================
 // Edit the sections below to customize appearance, enabled modules, and output ordering.
 // ===============================
 {
+    // Editor validation/autocomplete (see schema.json in the repository).
+    "$schema": "https://raw.githubusercontent.com/Unanimous-Inc/infors/main/schema.json",
+
     // -------------------------------
     // flags - Display and formatting options
     // -------------------------------
@@ -74,8 +77,13 @@ pub const DEFAULT_CONFIG: &str = r#"// ===============================
         // Options: "name", "dir", "none", "mount"
         "disk_subtitle": "dir",
 
+        // Mount points to report in the disk module. Empty means every real mount.
+        // Example: ["/", "/home"]
+        "disk_paths": [],
+
         // Show memory usage as a percentage.
         // options: true or false
+        "memory_percent": true,
 
         // Which unit to use for memory display.
         // Options: "mib", "gib", "kib"
@@ -106,7 +114,13 @@ pub const DEFAULT_CONFIG: &str = r#"// ===============================
         "os_age_shorthand": "tiny"
     },
 
-    
+    // Optional logo overrides: custom ASCII source and spacing.
+    // "logo": {
+    //     "type": "file",
+    //     "source": "~/.config/infors/logo.txt",
+    //     "padding": { "top": 0, "right": 4, "left": 0 }
+    // },
+
     // -------------------------------
     // modules - Output order and custom rows
     // -------------------------------

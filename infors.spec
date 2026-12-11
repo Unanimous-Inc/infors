@@ -1,10 +1,10 @@
 Name:           infors
-Version:        1.0.4
+Version:        1.1.0
 Release:        1%{?dist}
 Summary:        a modern, minimal, and the fastest system info tool, written in Rust.
 
 License:        MIT
-URL:            https://github.com/ArtificialXDev/infors
+URL:            https://github.com/Unanimous-Inc/infors
 Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz
 BuildRequires:  cargo
 BuildRequires:  rust
@@ -39,5 +39,11 @@ install -Dm0644 infors.1 %{buildroot}%{_mandir}/man1/infors.1
 %{_mandir}/man1/infors.1.gz
 
 %changelog
+* Fri Dec 11 2026 ArtificialXDev <shahzain@ArtificialX.Dev> - 1.1.0-1
+- JSON output, JSON Schema, shell completions and --modules/--list-modules
+- 20+ extra info modules, multi-mount disk reporting and --disk-path
+- Config validation, logo source/padding support and dependency updates
+- --donut easter egg
+
 * Sat Oct 25 2025 ArtificialXDev <shahzain@ArtificialX.Dev> - 1.0.4-1
 - Initial COPR release

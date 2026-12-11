@@ -34,7 +34,9 @@ pub const DEFAULT_ANSI_ALL_COLORS: [&str; 16] = [
 ///   characters, enclosed in square brackets.
 pub fn get_bar(percent: u8) -> String {
     let total_blocks = 14;
-    let filled_blocks = (percent as usize * total_blocks) / 100;
+    // Clamp so out-of-range percentages (e.g. 108 from a malformed reading)
+    // cannot underflow the empty-block count.
+    let filled_blocks = ((percent as usize * total_blocks) / 100).min(total_blocks);
     let empty_blocks = total_blocks - filled_blocks;
 
     let filled = "█".repeat(filled_blocks);
@@ -255,6 +257,24 @@ mod tests {
         assert_eq!(get_bar(0), "[░░░░░░░░░░░░░░]");
         assert_eq!(get_bar(100), "[██████████████]");
         assert!(get_bar(50).contains('█'));
+    }
+
+    /// Exhaustive proof over the whole input domain: `get_bar` is total for
+    /// every `u8` and always returns exactly 14 block glyphs in brackets.
+    ///
+    /// Regression guard for the underflow at 108% (fixed by clamping).
+    /// See the `verify-infors-formal` skill.
+    #[test]
+    fn bar_invariant_holds_for_every_u8() {
+        for percent in 0..=u8::MAX {
+            let bar = get_bar(percent);
+            assert!(
+                bar.starts_with('[') && bar.ends_with(']'),
+                "percent {percent}: {bar}"
+            );
+            let blocks = bar.chars().filter(|c| *c == '█' || *c == '░').count();
+            assert_eq!(blocks, 14, "percent {percent}: {bar}");
+        }
     }
 
     #[test]
