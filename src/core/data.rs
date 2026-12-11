@@ -1,8 +1,10 @@
+use std::collections::HashMap;
+
 use crate::modules::enums::SongInfo;
 
 /// Holds all the collected system information for display.
 /// Each field corresponds to a block or value in the output.
-#[derive(Default, Clone, Debug)]
+#[derive(Default, Clone, Debug, serde::Serialize)]
 pub struct Data {
     /// Username of the current user (e.g., "snape")
     pub username: Option<String>,
@@ -46,4 +48,6 @@ pub struct Data {
     pub song: Option<SongInfo>,
     /// Terminal color palette string
     pub colors: Option<String>,
+    /// Values collected by the small pluggable modules in `modules::extras`.
+    pub extras: HashMap<String, Option<String>>,
 }

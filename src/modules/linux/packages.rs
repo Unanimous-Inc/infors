@@ -47,6 +47,40 @@ pub fn get_packages(shorthand: PackageShorthand) -> Option<String> {
         }
     }
 
+    if is_installed("apk") {
+        if let Some(count) = count_lines_with_prefix("/lib/apk/db/installed", "P:") {
+            packages += count;
+            managers.push(format!("{} ({})", count, "apk"));
+            manager_string.push("apk");
+        }
+    }
+
+    if is_installed("emerge") {
+        if let Some(count) =
+            count_via_shell("find /var/db/pkg -mindepth 2 -maxdepth 2 -type d | wc -l")
+        {
+            packages += count;
+            managers.push(format!("{} ({})", count, "emerge"));
+            manager_string.push("emerge");
+        }
+    }
+
+    if is_installed("xbps-query") {
+        if let Some(count) = count_via_shell("xbps-query -l | wc -l") {
+            packages += count;
+            managers.push(format!("{} ({})", count, "xbps"));
+            manager_string.push("xbps");
+        }
+    }
+
+    if is_installed("eopkg") {
+        if let Some(count) = count_via_shell("eopkg list-installed | tail -n +4 | wc -l") {
+            packages += count;
+            managers.push(format!("{} ({})", count, "eopkg"));
+            manager_string.push("eopkg");
+        }
+    }
+
     if packages == 0 {
         return None;
     }
@@ -85,6 +119,17 @@ fn count_dpkg_packages() -> Option<u64> {
         .filter(|line| line.starts_with("Package: "))
         .count() as u64;
     Some(count)
+}
+
+/// Counts lines in a file that start with `prefix` (e.g. apk's `P:` records).
+fn count_lines_with_prefix(path: &str, prefix: &str) -> Option<u64> {
+    let contents = fs::read_to_string(path).ok()?;
+    Some(
+        contents
+            .lines()
+            .filter(|line| line.starts_with(prefix))
+            .count() as u64,
+    )
 }
 
 fn count_pacman_packages() -> Option<u64> {

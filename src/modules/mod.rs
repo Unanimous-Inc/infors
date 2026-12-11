@@ -19,6 +19,8 @@ pub use windows::*;
 
 pub mod ascii;
 pub mod colors;
+pub mod donut;
 pub mod enums;
+pub mod extras;
 pub mod helper;
 pub mod utils;

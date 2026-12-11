@@ -124,7 +124,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 ### Build from Source
 
 ```bash
-git clone https://github.com/artificialxdev/infors.git
+git clone https://github.com/Unanimous-Inc/infors.git
 cd infors
 cargo build --release
 ```
@@ -373,9 +373,9 @@ Each entry in the `modules` array triggers a collector. The summaries below high
 
 ### Disk Usage
 - **Module entry**: `disk`
-- **Flags**: `disk_display`, `disk_subtitle`
-- **Data**: Mounted filesystem usage.
-- **Notes**: `infobar` and `barinfo` draw textual bars for a quick overview.
+- **Flags**: `disk_display`, `disk_subtitle`, `disk_paths`
+- **Data**: Mounted filesystem usage, one row per real mount (pseudo, container and network filesystems are skipped).
+- **Notes**: `infobar` and `barinfo` draw textual bars for a quick overview. Set `disk_paths` (or `--disk-path`) to report specific mount points.
 
 ### Resolution
 - **Module entry**: `resolution`
@@ -407,6 +407,34 @@ Each entry in the `modules` array triggers a collector. The summaries below high
 - **Data**: Color palette preview showing up to 16 colors.
 - **Notes**: Customize `color_blocks` to change the glyph used in the swatch.
 
+### Extra Modules
+These lightweight collectors can be inserted anywhere in the layout (see `infors --list-modules`):
+
+| Module | Data |
+| ------ | ---- |
+| `swap` | Used/total swap |
+| `icons` | Icon theme |
+| `cursor` | Cursor theme |
+| `wm_theme` | Window manager theme |
+| `local_ip` | Primary local IPv4 address |
+| `terminal` | Terminal emulator and version |
+| `locale` | Message locale |
+| `timezone` | System timezone |
+| `board` | Motherboard vendor/model |
+| `bios` | Firmware version and date |
+| `boot_mode` | UEFI or legacy BIOS |
+| `virtualization` | VM/container detection |
+| `gpu_driver` | GPU kernel driver and VRAM |
+| `battery_time` | Estimated battery time remaining |
+| `dark_mode` | Light/dark color scheme |
+| `load` | 1/5/15 minute load average |
+| `users` | Logged-in users |
+| `init` | Init system |
+| `display_server` | Wayland, X11 or Windows |
+| `font` | UI font |
+
+Missing values render as `Unknown`; remove the row from the layout if a module is not useful on your platform.
+
 ---
 
 ## ASCII Art & Colors
@@ -414,7 +442,8 @@ Each entry in the `modules` array triggers a collector. The summaries below high
 ASCII art is central to infors's personality. You can:
 - Set `ascii_distro` to `auto` for automatic distro detection.
 - Pick any built-in art by name (e.g., `"arch"`, `"ubuntu"`, `"fedora"`, `"windows"`).
-- Supply a custom art file via `custom_ascii_path`.
+- Supply a custom art file via `custom_ascii_path`, or via the `logo` block (`type: "file"`, `source`).
+- Adjust spacing with `logo.padding` (`top`, `right`, `left`).
 - Override palette with `ascii_colors`. Use terminal color indexes (`0`-`7` for standard, `8`-`15` for bright).
 
 Tips:
@@ -457,6 +486,10 @@ Combine with other tools:
   - `infors --config <path>` — Load configuration from a custom JSONC file.
   - `infors --no-config` — Ignore files and boot with compiled-in defaults.
   - `infors --list-options` — Print every config key with a short description.
+  - `infors --list-modules` — List every module name usable in the layout.
+  - `infors --json` — Print collected values as JSON and exit.
+  - `infors --completions bash|zsh|fish` — Print shell completions.
+  - `infors --no-color | --plain` — Disable ANSI colors (also honors `NO_COLOR`).
 
 - **ASCII & formatting overrides**
 
@@ -493,6 +526,11 @@ Combine with other tools:
 - **Layout helpers**
   - `--only cpu,memory,shell` — Render only the listed modules (order comes from the config).
   - `--hide gpu,colors` — Remove specific modules from the current layout.
+  - `--modules cpu,memory,disk` — Build the layout from scratch using the listed modules.
+  - `--disk-path /,/home` — Limit the disk module to specific mount points.
+
+- **Easter eggs**
+  - `--donut` — Spin the ASCII logo as a 3D donut in the terminal. Press Ctrl+C to exit; when output is piped, a single frame is printed. Piped ASCII input is used as the donut texture, e.g. `fortune | cowsay | infors --donut`.
 
 Use these overrides for quick tests; persistent changes still live in `config.jsonc`.
 
@@ -596,7 +634,7 @@ If you find infors valuable, consider supporting development:
 
 ## License
 
-[MIT](./LICENSE) License © [ArtificialXDev](https://github.com/artificialxdev)
+[MIT](./LICENSE) License © [Unanimous-Inc](https://github.com/Unanimous-Inc)
 
 ---
 

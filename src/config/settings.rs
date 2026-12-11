@@ -13,53 +13,32 @@ pub enum LayoutItem {
 
 /// Fine-grained configuration for how each block is displayed.
 /// Most fields correspond to a feature or formatting option.
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Deserialize, Clone, PartialEq)]
+#[serde(default)]
 pub struct Flags {
-    #[serde(default)]
     pub ascii_distro: String, // Which distro's ASCII art to use ("auto" or a specific name)
-    #[serde(default)]
     pub ascii_colors: String, // Which color palette to use ("distro", or a comma-separated list of color indices)
-    #[serde(default)]
     pub battery_display: String, // Battery display mode ("off", "bar", "infobar", "barinfo")
-    #[serde(default)]
     pub color_blocks: String, // String to use for color blocks (e.g., "███")
-    #[serde(default)]
-    pub cpu_brand: bool, // Show CPU brand prefix (true/false)
-    #[serde(default)]
-    pub cpu_cores: bool, // Show CPU core count (true/false)
-    #[serde(default)]
-    pub cpu_frequency: bool, // Show CPU frequency (true/false)
-    #[serde(default)]
-    pub cpu_speed: bool, // Show CPU speed (true/false)
-    #[serde(default)]
-    pub cpu_temp: char, // Temperature unit ('C', 'F', or 'off')
-    #[serde(default)]
-    pub cpu_show_temp: bool, // Show CPU temperature (true/false)
-    #[serde(default)]
+    pub cpu_brand: bool,      // Show CPU brand prefix (true/false)
+    pub cpu_cores: bool,      // Show CPU core count (true/false)
+    pub cpu_frequency: bool,  // Show CPU frequency (true/false)
+    pub cpu_speed: bool,      // Show CPU speed (true/false)
+    pub cpu_temp: char,       // Temperature unit ('C', 'F', or 'off')
+    pub cpu_show_temp: bool,  // Show CPU temperature (true/false)
     pub custom_ascii_path: String, // Path to custom ASCII art file
-    #[serde(default)]
-    pub de_version: bool, // Show DE version (true/false)
-    #[serde(default)]
+    pub de_version: bool,     // Show DE version (true/false)
     pub distro_display: String, // Distro display format (see DistroDisplay enum)
-    #[serde(default)]
     pub disk_display: String, // Disk display format (see DiskDisplay enum)
-    #[serde(default)]
     pub disk_subtitle: String, // Disk subtitle format (see DiskSubtitle enum)
-    #[serde(default)]
+    pub disk_paths: Vec<String>, // Mount points to report (empty = every real mount)
     pub memory_percent: bool, // Show memory usage as percentage (true/false)
-    #[serde(default)]
-    pub memory_unit: String, // Memory unit ("kib", "mib", "gib")
-    #[serde(default)]
+    pub memory_unit: String,  // Memory unit ("kib", "mib", "gib")
     pub package_managers: String, // Package manager display (see PackageShorthand enum)
-    #[serde(default)]
-    pub refresh_rate: bool, // Show display refresh rate (true/false)
-    #[serde(default)]
-    pub shell_path: bool, // Show full shell path (true/false)
-    #[serde(default)]
-    pub shell_version: bool, // Show shell version (true/false)
-    #[serde(default)]
+    pub refresh_rate: bool,   // Show display refresh rate (true/false)
+    pub shell_path: bool,     // Show full shell path (true/false)
+    pub shell_version: bool,  // Show shell version (true/false)
     pub uptime_shorthand: String, // Uptime display format (see UptimeShorthand enum)
-    #[serde(default)]
     pub os_age_shorthand: String, // Uptime display format (see OsAgeShorthand enum)
 }
 
@@ -80,15 +59,26 @@ pub struct Config {
     pub layout: Vec<LayoutItem>,
 }
 
-/// Minimal representation of the logo block. Extra fields are ignored automatically.
+/// The optional `logo` block: custom ASCII art source and spacing.
 #[derive(Debug, Deserialize, Clone, Default)]
 pub struct Logo {
     #[serde(rename = "type", default)]
-    #[allow(dead_code)]
     pub logo_type: Option<String>,
     #[serde(default)]
-    #[allow(dead_code)]
     pub source: Option<String>,
+    #[serde(default)]
+    pub padding: LogoPadding,
+}
+
+/// Padding applied around the ASCII logo.
+#[derive(Debug, Deserialize, Clone, Default)]
+pub struct LogoPadding {
+    #[serde(default)]
+    pub top: usize,
+    #[serde(default)]
+    pub right: usize,
+    #[serde(default)]
+    pub left: usize,
 }
 
 /// Configuration for an individual info module.
@@ -137,27 +127,91 @@ impl Default for Flags {
             ascii_distro: "auto".into(),
             ascii_colors: "distro".into(),
             custom_ascii_path: String::new(),
-            battery_display: "barinfo".into(),
-            color_blocks: "███".into(),
+            battery_display: "off".into(),
+            color_blocks: "●".into(),
             cpu_brand: true,
             cpu_cores: true,
             cpu_frequency: true,
             cpu_speed: true,
             cpu_temp: 'C',
-            cpu_show_temp: true,
+            cpu_show_temp: false,
             de_version: true,
-            distro_display: "name_model_arch".into(),
-            disk_display: "barinfo".into(),
+            distro_display: "name".into(),
+            disk_display: "info".into(),
             disk_subtitle: "dir".into(),
+            disk_paths: Vec::new(),
             memory_percent: true,
             memory_unit: "mib".into(),
             package_managers: "tiny".into(),
             refresh_rate: true,
-            shell_path: true,
+            shell_path: false,
             shell_version: true,
-            uptime_shorthand: "full".into(),
-            os_age_shorthand: "full".into(),
+            uptime_shorthand: "tiny".into(),
+            os_age_shorthand: "tiny".into(),
         }
+    }
+}
+
+impl Flags {
+    /// Checks enum-like string values and returns human-readable warnings.
+    pub fn validate(&self) -> Vec<String> {
+        let checks: [(&str, &str, &[&str]); 8] = [
+            (
+                "battery_display",
+                &self.battery_display,
+                &["off", "bar", "infobar", "barinfo"],
+            ),
+            (
+                "disk_display",
+                &self.disk_display,
+                &["info", "percentage", "infobar", "barinfo", "bar"],
+            ),
+            (
+                "disk_subtitle",
+                &self.disk_subtitle,
+                &["name", "dir", "none", "mount"],
+            ),
+            ("memory_unit", &self.memory_unit, &["kib", "mib", "gib"]),
+            (
+                "package_managers",
+                &self.package_managers,
+                &["off", "on", "tiny"],
+            ),
+            (
+                "uptime_shorthand",
+                &self.uptime_shorthand,
+                &["full", "tiny", "seconds"],
+            ),
+            (
+                "os_age_shorthand",
+                &self.os_age_shorthand,
+                &["full", "tiny", "seconds"],
+            ),
+            (
+                "distro_display",
+                &self.distro_display,
+                &[
+                    "name",
+                    "name_version",
+                    "name_arch",
+                    "name_model",
+                    "name_model_version",
+                    "name_model_arch",
+                    "name_model_version_arch",
+                ],
+            ),
+        ];
+
+        let mut warnings = Vec::new();
+        for (key, value, allowed) in checks {
+            if !value.is_empty() && !allowed.contains(&value) {
+                warnings.push(format!(
+                    "{key}: unknown value \"{value}\" (expected one of: {})",
+                    allowed.join(", ")
+                ));
+            }
+        }
+        warnings
     }
 }
 

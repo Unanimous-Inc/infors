@@ -1,10 +1,10 @@
 # Maintainer: ArtificialXDev <shahzain@artificialx.dev>
 
-_pkgauthor=ArtificialXDev
+_pkgauthor=Unanimous-Inc
 _pkgname=infors
 
 pkgname=${_pkgname}
-pkgver=1.0.4
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="Fast, minimal, customizable system info tool in Rust (Neofetch alternative)"
 arch=('x86_64' 'aarch64')

@@ -6,7 +6,7 @@ use std::str::FromStr;
 /// - `artist`: Name of the artist (e.g., "Radiohead")
 /// - `album`: Name of the album (e.g., "OK Computer")
 /// - `title`: Title of the song (e.g., "Paranoid Android")
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Default, Clone, serde::Serialize)]
 #[allow(dead_code)]
 pub struct SongInfo {
     pub artist: String,

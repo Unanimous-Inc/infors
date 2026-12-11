@@ -9,6 +9,10 @@ pub struct CliOverrides {
     pub hide_modules: HashSet<String>,
     pub config_path: Option<String>,
     pub use_defaults: bool,
+    pub donut: bool,
+    pub no_color: bool,
+    pub json: bool,
+    pub modules: Option<Vec<String>>,
 }
 
 impl CliOverrides {
@@ -26,23 +30,35 @@ impl CliOverrides {
 
 /// Parses command-line arguments and returns CLI overrides.
 ///
-/// Exits early (returns `Err(())`) when a flag performs an action such as `--help`.
-pub fn handle_args(args: &mut std::env::Args) -> Result<CliOverrides, ()> {
+/// Exits early with `Err(code)` when a flag performs an action such as
+/// `--help` (code `0`) or reports a usage error (code `1`).
+pub fn handle_args(args: &mut std::env::Args) -> Result<CliOverrides, i32> {
     let mut overrides = CliOverrides::default();
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--version" | "-v" => {
+            "--version" | "-v" | "-V" => {
                 println!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
-                return Err(());
+                return Err(0);
             }
             "--help" | "-h" => {
                 print_help();
-                return Err(());
+                return Err(0);
             }
             "--list-options" | "-l" => {
                 list_options();
-                return Err(());
+                return Err(0);
+            }
+            "--list-modules" => {
+                for name in crate::core::module_names() {
+                    println!("{name}");
+                }
+                return Err(0);
+            }
+            "--completions" => {
+                let shell = expect_value(args, "--completions")?;
+                print_completions(&shell);
+                return Err(0);
             }
             "--init" | "-i" => {
                 let results = config::ensure_config_files_exist();
@@ -53,7 +69,7 @@ pub fn handle_args(args: &mut std::env::Args) -> Result<CliOverrides, ()> {
                         println!("✔️ Config already exists: {file}");
                     }
                 }
-                return Err(());
+                return Err(0);
             }
             "--reinit" | "-r" => {
                 let result = config::delete_config_files();
@@ -81,7 +97,7 @@ pub fn handle_args(args: &mut std::env::Args) -> Result<CliOverrides, ()> {
                         file
                     );
                 }
-                return Err(());
+                return Err(0);
             }
             "--config" => {
                 let val = expect_value(args, "--config")?;
@@ -91,6 +107,28 @@ pub fn handle_args(args: &mut std::env::Args) -> Result<CliOverrides, ()> {
             "--no-config" => {
                 overrides.use_defaults = true;
                 overrides.config_path = None;
+            }
+            "--donut" => {
+                overrides.donut = true;
+            }
+            "--json" => {
+                overrides.json = true;
+            }
+            "--no-color" | "--plain" => {
+                overrides.no_color = true;
+            }
+            "--modules" => {
+                let val = expect_value(args, "--modules")?;
+                let modules = val
+                    .split(',')
+                    .map(|item| item.trim().to_string())
+                    .filter(|item| !item.is_empty())
+                    .collect::<Vec<_>>();
+                overrides.modules = if modules.is_empty() {
+                    None
+                } else {
+                    Some(modules)
+                };
             }
             "--ascii_distro" => {
                 let val = expect_value(args, "--ascii_distro")?;
@@ -115,6 +153,10 @@ pub fn handle_args(args: &mut std::env::Args) -> Result<CliOverrides, ()> {
             "--disk-subtitle" => {
                 let val = expect_value(args, "--disk-subtitle")?;
                 overrides.set_string("disk_subtitle", val);
+            }
+            "--disk-path" => {
+                let val = expect_value(args, "--disk-path")?;
+                overrides.set_string("disk_paths", val);
             }
             "--memory-unit" => {
                 let val = expect_value(args, "--memory-unit")?;
@@ -189,7 +231,7 @@ pub fn handle_args(args: &mut std::env::Args) -> Result<CliOverrides, ()> {
             _ => {
                 println!("❌ Unknown argument: {}", arg);
                 print_help();
-                return Err(());
+                return Err(1);
             }
         }
     }
@@ -197,13 +239,90 @@ pub fn handle_args(args: &mut std::env::Args) -> Result<CliOverrides, ()> {
     Ok(overrides)
 }
 
-fn expect_value(args: &mut std::env::Args, flag: &str) -> Result<String, ()> {
+fn expect_value(args: &mut std::env::Args, flag: &str) -> Result<String, i32> {
     if let Some(val) = args.next() {
         Ok(val)
     } else {
         println!("❌ {flag} requires a value");
         println!("⚠️ use --help for more info");
-        Err(())
+        Err(1)
+    }
+}
+
+/// Long options offered by the CLI, used to generate shell completions.
+const LONG_OPTIONS: &[&str] = &[
+    "--version",
+    "--help",
+    "--list-options",
+    "--list-modules",
+    "--completions",
+    "--init",
+    "--reinit",
+    "--config",
+    "--no-config",
+    "--donut",
+    "--json",
+    "--no-color",
+    "--plain",
+    "--modules",
+    "--only",
+    "--hide",
+    "--ascii_distro",
+    "--ascii_colors",
+    "--custom_ascii_path",
+    "--battery-display",
+    "--disk-display",
+    "--disk-subtitle",
+    "--disk-path",
+    "--memory-unit",
+    "--packages",
+    "--package-managers",
+    "--uptime",
+    "--os-age",
+    "--distro-display",
+    "--color-blocks",
+    "--cpu-temp-unit",
+    "--memory-percent",
+    "--no-memory-percent",
+    "--cpu-show-temp",
+    "--no-cpu-show-temp",
+    "--cpu-speed",
+    "--no-cpu-speed",
+    "--cpu-frequency",
+    "--no-cpu-frequency",
+    "--cpu-cores",
+    "--no-cpu-cores",
+    "--cpu-brand",
+    "--no-cpu-brand",
+    "--shell-path",
+    "--no-shell-path",
+    "--shell-version",
+    "--no-shell-version",
+    "--refresh-rate",
+    "--no-refresh-rate",
+    "--de-version",
+    "--no-de-version",
+];
+
+fn print_completions(shell: &str) {
+    let options = LONG_OPTIONS.join(" ");
+
+    match shell.to_ascii_lowercase().as_str() {
+        "bash" => {
+            println!("# bash completion for infors\ncomplete -W \"{options}\" infors");
+        }
+        "zsh" => {
+            println!("#compdef infors\n_arguments '*: :({options})'");
+        }
+        "fish" => {
+            for option in LONG_OPTIONS {
+                println!("complete -c infors -l {}", &option[2..]);
+            }
+        }
+        other => {
+            println!("❌ Unsupported shell: {other}");
+            println!("⚠️ Supported shells: bash, zsh, fish");
+        }
     }
 }
 
@@ -223,6 +342,12 @@ OPTIONS:
   -l, --list-options       Show all available config options and values
       --config <path>      Load configuration from a custom file
       --no-config          Ignore config files and use built-in defaults
+      --donut              Spin the ASCII logo as a 3D donut (Ctrl+C to exit)
+      --json               Print collected system info as JSON and exit
+      --no-color, --plain  Disable ANSI colors in the output
+      --modules <list>     Build the layout from a module list (comma-separated)
+      --list-modules       List every module name accepted in the layout
+      --completions <sh>   Print shell completions (bash, zsh, fish)
 
   --ascii_distro <s>       Override detected distro (e.g., ubuntu, arch, arch_small)
   --ascii_colors <s>       Override color palette (e.g., 2,7,3 or "distro")
@@ -275,6 +400,10 @@ EXAMPLES:
   infors --ascii_colors 2,7,3    🌈 Use custom colors
   infors --packages tiny         📦 Compact package summary for screenshots
   infors --only cpu,memory       🧩 Focus on specific modules temporarily
+  infors --donut                 🍩 Spin the logo as a 3D donut
+  infors --json                  🧾 Machine-readable output for scripts
+  infors --modules cpu,memory    🧩 Compose a layout on the fly
+  infors --completions bash      🐚 Generate shell completions
   infors --list-options          📜 View all available configuration keys
 
 TIPS:
@@ -349,6 +478,9 @@ pub fn list_options() {
   
   disk_subtitle       = "name" | "dir" | "none" | "mount"
       Disk label: device, last dir, none, or full mount point.
+
+  disk_paths          = [] | [<path>, ...]
+      Mount points reported by the disk module. Empty means every real mount.
   
   memory_percent      = true | false
       Show memory as percent.

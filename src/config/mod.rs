@@ -3,10 +3,9 @@ pub mod settings;
 
 use self::{
     defaults::DEFAULT_CONFIG,
-    settings::{Config, Flags, LayoutItem},
+    settings::{Config, LayoutItem},
 };
 use dirs::config_dir;
-use json5;
 use std::io::Write;
 use std::path::PathBuf;
 use std::{
@@ -15,14 +14,22 @@ use std::{
 };
 
 /// Loads the unified configuration from `config.jsonc`.
-fn load_config() -> Config {
+fn load_config() -> Result<Config, String> {
     let path = config_file("config.jsonc");
-    let data = fs::read_to_string(path).expect("Failed to read config.jsonc");
+    let data = fs::read_to_string(&path)
+        .map_err(|err| format!("Failed to read config at {}: {}", path.display(), err))?;
     load_config_from_str(&data)
 }
 
-fn load_config_from_str(data: &str) -> Config {
-    json5::from_str(data).expect("Invalid JSONC in config.jsonc")
+fn load_config_from_str(data: &str) -> Result<Config, String> {
+    let config: Config =
+        json5::from_str(data).map_err(|err| format!("Invalid JSONC in config: {err}"))?;
+
+    for warning in config.flags.validate() {
+        eprintln!("⚠️ Config: {warning}");
+    }
+
+    Ok(config)
 }
 
 /// Loads configuration from a custom path when provided.
@@ -31,43 +38,20 @@ pub fn load_config_at(path: Option<&str>) -> Result<Config, String> {
         Some(custom_path) => {
             let data = fs::read_to_string(custom_path)
                 .map_err(|err| format!("Failed to read config at {}: {}", custom_path, err))?;
-            Ok(load_config_from_str(&data))
+            load_config_from_str(&data)
         }
-        None => Ok(load_config()),
+        None => load_config(),
     }
 }
 
 /// Returns the built-in default configuration.
 pub fn default_config() -> Config {
-    load_config_from_str(DEFAULT_CONFIG)
+    load_config_from_str(DEFAULT_CONFIG).expect("bundled default config must be valid")
 }
 
 /// Returns the built-in default layout section.
 pub fn default_layout() -> Vec<LayoutItem> {
     default_config().layout
-}
-
-/// Loads the modules section from `config.jsonc`.
-///
-/// # Returns
-///
-/// A `Vec<LayoutItem>` containing the loaded module configuration.
-pub fn load_print_layout() -> Vec<LayoutItem> {
-    let layout = load_config().layout;
-    if layout.is_empty() {
-        default_layout()
-    } else {
-        layout
-    }
-}
-
-/// Loads the configuration flags from `config.jsonc`.
-///
-/// # Returns
-///
-/// A `Flags` struct containing the loaded configuration.
-pub fn load_flags() -> Flags {
-    load_config().flags
 }
 
 /// Generates the default unified configuration file.
@@ -189,4 +173,27 @@ fn ensure_config_file_exists(file_name: &str, default_content: &str) -> std::io:
 
     save_to_config_file(file_name, default_content)?;
     Ok(true) // Created
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::settings::Flags;
+
+    #[test]
+    fn shipped_config_matches_flags_default() {
+        assert_eq!(default_config().flags, Flags::default());
+    }
+
+    #[test]
+    fn rejects_invalid_jsonc() {
+        assert!(load_config_from_str("{ flags: ").is_err());
+    }
+
+    #[test]
+    fn accepts_partial_config_with_defaults() {
+        let config = load_config_from_str("{ flags: { memory_unit: \"gib\" } }").unwrap();
+        assert_eq!(config.flags.memory_unit, "gib");
+        assert_eq!(config.flags.cpu_brand, Flags::default().cpu_brand);
+    }
 }

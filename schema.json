@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Unanimous-Inc/infors/main/schema.json",
+  "title": "infors configuration",
+  "description": "Schema for ~/.config/infors/config.jsonc",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "logo": {
+      "type": "object",
+      "description": "Optional ASCII logo overrides.",
+      "properties": {
+        "type": {
+          "enum": ["auto", "file"]
+        },
+        "source": {
+          "type": "string",
+          "description": "Logo file path, used when type is \"file\"."
+        },
+        "padding": {
+          "type": "object",
+          "properties": {
+            "top": { "type": "integer", "minimum": 0 },
+            "right": { "type": "integer", "minimum": 0 },
+            "left": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "flags": {
+      "type": "object",
+      "properties": {
+        "ascii_distro": { "type": "string" },
+        "ascii_colors": { "type": "string" },
+        "custom_ascii_path": { "type": "string" },
+        "battery_display": { "enum": ["off", "bar", "infobar", "barinfo"] },
+        "color_blocks": { "type": "string" },
+        "cpu_brand": { "type": "boolean" },
+        "cpu_cores": { "type": "boolean" },
+        "cpu_frequency": { "type": "boolean" },
+        "cpu_speed": { "type": "boolean" },
+        "cpu_temp": { "type": "string", "minLength": 1, "maxLength": 1 },
+        "cpu_show_temp": { "type": "boolean" },
+        "de_version": { "type": "boolean" },
+        "distro_display": {
+          "enum": [
+            "name",
+            "name_version",
+            "name_arch",
+            "name_model",
+            "name_model_version",
+            "name_model_arch",
+            "name_model_version_arch"
+          ]
+        },
+        "disk_display": { "enum": ["info", "percentage", "infobar", "barinfo", "bar"] },
+        "disk_subtitle": { "enum": ["name", "dir", "none", "mount"] },
+        "disk_paths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Mount points to report. Empty means every real mount."
+        },
+        "memory_percent": { "type": "boolean" },
+        "memory_unit": { "enum": ["kib", "mib", "gib"] },
+        "package_managers": { "enum": ["off", "on", "tiny"] },
+        "refresh_rate": { "type": "boolean" },
+        "shell_path": { "type": "boolean" },
+        "shell_version": { "type": "boolean" },
+        "uptime_shorthand": { "enum": ["full", "tiny", "seconds"] },
+        "os_age_shorthand": { "enum": ["full", "tiny", "seconds"] }
+      },
+      "additionalProperties": false
+    },
+    "modules": {
+      "type": "array",
+      "description": "Output order. Also accepted as \"layout\".",
+      "items": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string" },
+              "key": { "type": "string" },
+              "label": { "type": "string" },
+              "field": { "type": "string" },
+              "format": { "type": "string" },
+              "text": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "layout": {
+      "type": "array",
+      "description": "Alias for \"modules\".",
+      "items": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string" },
+              "key": { "type": "string" },
+              "label": { "type": "string" },
+              "field": { "type": "string" },
+              "format": { "type": "string" },
+              "text": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

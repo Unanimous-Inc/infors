@@ -2,7 +2,7 @@
 title: infors
 section: 1
 header: Manual
-footer: infors 1.0.4
+footer: infors 1.1.0
 ---
 
 # infors — User Commands
@@ -37,6 +37,18 @@ infors can also accept **piped input** to render as ASCII art. This allows users
   Load configuration from a custom JSONC file.
 - `--no-config`  
   Ignore files and run with built-in defaults.
+- `--json`  
+  Print collected system information as JSON and exit.
+- `--no-color`, `--plain`  
+  Disable ANSI colors (also honors the `NO_COLOR` environment variable).
+- `--modules <LIST>`  
+  Build the layout from the listed modules (comma-separated).
+- `--list-modules`  
+  List every module name accepted in the layout.
+- `--completions <SHELL>`  
+  Print shell completions (`bash`, `zsh`, `fish`).
+- `--disk-path <LIST>`  
+  Limit the disk module to specific mount points.
 - `--ascii_distro <DISTRO>`  
   Override the ASCII art distribution for this run (e.g., `arch`, `ubuntu`, `debian`).
 - `--ascii_colors <COLORS>`  
@@ -65,6 +77,10 @@ infors can also accept **piped input** to render as ASCII art. This allows users
   Render only the listed modules (comma-separated).
 - `--hide <LIST>`  
   Hide specific modules (comma-separated).
+- `--only <LIST>` / `--modules <LIST>`  
+  Filter the configured layout or compose a new one from module names.
+- `--donut`  
+  Spin the ASCII logo as a 3D donut in the terminal. Press Ctrl+C to exit; one frame is printed when output is piped.
 - Boolean toggles follow a paired pattern—use `--cpu-speed` / `--no-cpu-speed`, `--shell-path` / `--no-shell-path`, `--memory-percent` / `--no-memory-percent`, `--refresh-rate` / `--no-refresh-rate`, etc.
 
 
@@ -91,6 +107,8 @@ Edit the file to adjust appearance, enabled modules, spacing, or output order.
   Delete and regenerate the config file.
 - `echo "Rustacean" | infors`  
   Display system info with a piped ASCII logo generated from the input text.
+- `infors --donut`  
+  Spin the configured ASCII logo as a 3D donut animation.  
 - `fortune | cowsay | infors`  
   fortune generates a random quote.
   cowsay wraps it in a cow speech bubble (ASCII art).
@@ -105,11 +123,11 @@ Edit the file to adjust appearance, enabled modules, spacing, or output order.
 
 ## WIKI
 Please report bugs or feature requests at:  
-https://github.com/ArtificialXDev/infors/wiki
+https://github.com/Unanimous-Inc/infors/wiki
 
 ## BUGS
 Please report bugs or feature requests at:  
-https://github.com/ArtificialXDev/infors/issues
+https://github.com/Unanimous-Inc/infors/issues
 
 ## AUTHOR
 Written by ArtificialXDev <snape@ArtificialXDev.com>

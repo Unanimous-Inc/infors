@@ -12,7 +12,7 @@ use rayon::prelude::*;
 use data::Data;
 
 use crate::{
-    config::{self, settings},
+    config::settings,
     modules::{
         desktop::{de::get_de, resolution::get_resolution, theme::get_theme, wm::get_wm},
         enums::{
@@ -57,6 +57,8 @@ enum ModuleKind {
     Battery,
     Song,
     Colors,
+    /// One of the small pluggable modules from `modules::extras`.
+    Extra(&'static str),
 }
 
 impl ModuleKind {
@@ -83,9 +85,46 @@ impl ModuleKind {
             "battery" => Some(Self::Battery),
             "song" => Some(Self::Song),
             "colors" => Some(Self::Colors),
-            _ => None,
+            other => crate::modules::extras::find(other).map(|module| Self::Extra(module.name)),
         }
     }
+
+    /// Every module name accepted in the `modules` layout, in display order.
+    pub fn all_names() -> Vec<&'static str> {
+        let mut names = vec![
+            "titles",
+            "os",
+            "distro",
+            "model",
+            "kernel",
+            "os_age",
+            "uptime",
+            "packages",
+            "shell",
+            "wm",
+            "de",
+            "cpu",
+            "gpu",
+            "memory",
+            "disk",
+            "resolution",
+            "theme",
+            "battery",
+            "song",
+            "colors",
+        ];
+        names.extend(
+            crate::modules::extras::EXTRA_MODULES
+                .iter()
+                .map(|module| module.name),
+        );
+        names
+    }
+}
+
+/// Every module name accepted in the `modules` layout.
+pub fn module_names() -> Vec<&'static str> {
+    ModuleKind::all_names()
 }
 
 struct CollectContext {
@@ -121,28 +160,26 @@ pub struct Core {
     output: String,
     flags: settings::Flags,
     layout: Vec<settings::LayoutItem>,
+    logo: settings::Logo,
     data: Data,
 }
 
 impl Core {
-    /// Creates a new instance of the `Core` struct.
-    ///
-    /// This function reads the configuration file and populates the `Core` struct with
-    /// the configuration and default system information.
-    pub fn new() -> Self {
-        let flags = config::load_flags();
-        let layout = config::load_print_layout();
-        Self::new_with(flags, layout)
-    }
-
     /// Creates a new `Core` from explicit flags and layout values.
     pub fn new_with(flags: settings::Flags, layout: Vec<settings::LayoutItem>) -> Self {
         Self {
             output: String::new(),
             flags,
             layout,
+            logo: settings::Logo::default(),
             data: Data::default(),
         }
+    }
+
+    /// Attaches the `logo` configuration block.
+    pub fn with_logo(mut self, logo: settings::Logo) -> Self {
+        self.logo = logo;
+        self
     }
 
     /// Builds the final colorized layout output using the loaded configuration.
@@ -190,7 +227,12 @@ impl Core {
                     let label_storage = module
                         .label()
                         .map(|value| value.to_string())
-                        .unwrap_or_else(|| field_name.clone());
+                        .unwrap_or_else(|| match ModuleKind::from_field_name(&field_name) {
+                            Some(ModuleKind::Extra(name)) => crate::modules::extras::find(name)
+                                .map(|extra| extra.label.to_string())
+                                .unwrap_or_else(|| field_name.clone()),
+                            _ => field_name.clone(),
+                        });
                     let label = label_storage.as_str();
 
                     match ModuleKind::from_field_name(&field_name) {
@@ -356,6 +398,10 @@ impl Core {
                                 &mut final_output,
                             );
                         }
+                        Some(ModuleKind::Extra(name)) => {
+                            let value = self.data.extras.get(name).cloned().flatten();
+                            Self::is_some_add_to_output(label, &value, &mut final_output);
+                        }
                         None => {
                             let fallback_line =
                                 format!("${{c1}}{} ${{reset}}{}\n", label, field_name);
@@ -486,12 +532,17 @@ impl Core {
                 );
             }
             ModuleKind::Disk => {
+                let paths: Option<Vec<&str>> = if flags.disk_paths.is_empty() {
+                    None
+                } else {
+                    Some(flags.disk_paths.iter().map(String::as_str).collect())
+                };
                 data.disk = get_disks(
                     DiskSubtitle::from_str(flags.disk_subtitle.as_str())
                         .unwrap_or(DiskSubtitle::Dir),
                     DiskDisplay::from_str(flags.disk_display.as_str())
                         .unwrap_or(DiskDisplay::InfoBar),
-                    None,
+                    paths,
                 );
             }
             ModuleKind::Resolution => {
@@ -519,6 +570,12 @@ impl Core {
                 };
                 let colors = get_terminal_color(color_blocks);
                 data.colors = Some(colors);
+            }
+            ModuleKind::Extra(name) => {
+                if let Some(extra) = crate::modules::extras::find(name) {
+                    data.extras
+                        .insert(extra.name.to_string(), (extra.collect)());
+                }
             }
         }
 
@@ -589,16 +646,33 @@ impl Core {
         if let Some(colors) = update.colors {
             target.colors = Some(colors);
         }
+        target.extras.extend(update.extras);
     }
 
     fn push_unknown(label: &str, output: &mut String) {
         output.push_str(format!("${{c1}}{} ${{reset}}{}\n", label, "Unknown").as_str());
     }
 
+    /// Collects the configured modules and returns them as pretty JSON.
+    pub fn get_json(&mut self) -> Result<String, String> {
+        self.data = self.collect_data_parallel();
+        serde_json::to_string_pretty(&self.data).map_err(|err| err.to_string())
+    }
+
     pub fn get_ascii_and_colors(&mut self) -> (String, HashMap<&str, &str>) {
         let custom_ascii_path = {
             let path = self.flags.custom_ascii_path.trim();
-            if path.is_empty() { None } else { Some(path) }
+            if !path.is_empty() {
+                Some(path)
+            } else if self.logo.logo_type.as_deref() == Some("file") {
+                self.logo
+                    .source
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|path| !path.is_empty())
+            } else {
+                None
+            }
         };
 
         let ascii_color_value = {
