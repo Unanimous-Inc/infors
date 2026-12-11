@@ -87,7 +87,8 @@ jobs:
 
       - name: Build for Windows [x86_64]
         run: |
-          cross build --release --target x86_64-pc-windows-gnu --target-dir target/windows
+          sudo apt-get install -y gcc-mingw-w64-x86-64
+          cargo build --release --target x86_64-pc-windows-gnu --target-dir target/windows
           cp target/windows/x86_64-pc-windows-gnu/release/infors.exe dist/infors-${{ env.VERSION }}-windows-x86_64.exe
           cd dist && zip infors-${{ env.VERSION }}-windows-x86_64.zip infors-${{ env.VERSION }}-windows-x86_64.exe && cd ..
 
