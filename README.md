@@ -25,6 +25,7 @@ Head over to the [issues](https://github.com/Unanimous-Inc/infors/issues)!
     - [Install on Arch Linux (via AUR)](#install-on-arch-linux-via-aur)
     - [Install on Debian / Ubuntu (via .deb)](#install-on-debian--ubuntu-via-deb)
     - [Install on Fedora / RHEL (via .rpm)](#install-on-fedora--rhel-via-rpm)
+    - [Install on other Linux distros (via tarball)](#install-on-other-linux-distros-via-tarball)
     - [Install on Windows (via .zip)](#install-on-windows-via-zip)
     - [Install from crates.io](#install-from-cratesio)
     - [🛠️ Manual Installation (Build from Source)](#️-manual-installation-build-from-source)
@@ -66,10 +67,23 @@ Head over to the [issues](https://github.com/Unanimous-Inc/infors/issues)!
 
 
 
+## ▨ Packaging Status
+
+| Platform | Package | Where |
+| --- | --- | --- |
+| Debian / Ubuntu | `.deb` (x86_64, aarch64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
+| Fedora / RHEL / CentOS | `.rpm` (x86_64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
+| Other Linux | `.tar.gz` (x86_64, aarch64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
+| Windows | `.zip` / `.exe` (x86_64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
+| Any (Rust) | crates.io `infors` | [crates.io](https://crates.io/crates/infors) |
+| Arch Linux | AUR | ⚠️ not published at the time of writing |
+
 ## 📦 Installation
 
 
 ### Install on Arch Linux (via AUR)
+
+> ⚠️ No AUR package is published at the time of writing — use a prebuilt package below or build from source in the meantime.
 
 If you're on Arch Linux or an Arch-based distribution (like Manjaro), you can install infors from the AUR using an AUR helper like [`yay`](https://github.com/Jguer/yay):
 
@@ -87,9 +101,32 @@ makepkg -si
 
 
 ### Install on Debian / Ubuntu (via .deb)
-COMING SOOON
+
+Every release ships `.deb` packages for `x86_64` and `aarch64` on the [GitHub Releases](https://github.com/Unanimous-Inc/infors/releases) page:
+
+```bash
+sudo dpkg -i infors-<version>-debian-x86_64.deb
+# ARM64: infors-<version>-debian-aarch64.deb
+```
+
 ### Install on Fedora / RHEL (via .rpm)
-COMING SOOON
+
+The release also builds an `.rpm` package for `x86_64`:
+
+```bash
+sudo rpm -i infors-<version>-rhel-x86_64.rpm
+# or
+sudo dnf install infors-<version>-rhel-x86_64.rpm
+```
+
+### Install on other Linux distros (via tarball)
+
+```bash
+tar -xzf infors-<version>-linux-x86_64.tar.gz
+./infors
+# ARM64: infors-<version>-linux-aarch64.tar.gz
+```
+
 ### Install on Windows (via .zip)
 
 If you're on Windows, download the latest `.zip` from the [GitHub Releases](https://github.com/Unanimous-Inc/infors/releases):
@@ -100,7 +137,7 @@ Make sure you have [Rust & Cargo](https://rustup.rs/) installed:
 
 ```bash
 cargo install infors
-````
+```
 
 After that, just run:
 
@@ -127,7 +164,7 @@ cargo build --release
 Add to PATH:
 
 ```bash
-cp target/release/infors~/.local/bin/
+cp target/release/infors ~/.local/bin/
 ```
 
 Then run:

@@ -128,7 +128,13 @@ jobs:
         run: |
           echo "## Changes in ${{ env.VERSION }}" > dist/CHANGELOG.md
           echo "" >> dist/CHANGELOG.md
-          git log --pretty=format:"- %s (%h)" $(git describe --tags --abbrev=0)..HEAD >> dist/CHANGELOG.md
+          # The current tag is checked out, so look for the previous one from its parent.
+          PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -n "$PREV" ]; then
+            git log --pretty=format:"- %s (%h)" "$PREV"..HEAD >> dist/CHANGELOG.md
+          else
+            git log --pretty=format:"- %s (%h)" >> dist/CHANGELOG.md
+          fi
 
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
