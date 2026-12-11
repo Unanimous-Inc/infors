@@ -1,5 +1,5 @@
 Name:           infors
-Version:        1.1.0
+Version:        2.0.0
 Release:        1%{?dist}
 Summary:        a modern, minimal, and the fastest system info tool, written in Rust.
 
@@ -39,6 +39,10 @@ install -Dm0644 infors.1 %{buildroot}%{_mandir}/man1/infors.1
 %{_mandir}/man1/infors.1.gz
 
 %changelog
+* Sat Dec 12 2026 ArtificialXDev <shahzain@ArtificialX.Dev> - 2.0.0-1
+- v2 release: JSON output, 20+ extra modules, donut mode, multi-mount disks
+- JSON Schema, CI workflow and refreshed dependencies
+
 * Fri Dec 11 2026 ArtificialXDev <shahzain@ArtificialX.Dev> - 1.1.0-1
 - JSON output, JSON Schema, shell completions and --modules/--list-modules
 - 20+ extra info modules, multi-mount disk reporting and --disk-path
