@@ -40,7 +40,6 @@ jobs:
       - name: Install packaging tools
         run: |
           cargo install cargo-deb
-          cargo install cargo-rpm
           cargo install cross
 
       - name: Build for Linux [x86_64]
@@ -70,8 +69,15 @@ jobs:
 
       - name: Build .rpm package [x86_64]
         run: |
-          cargo rpm init && cargo rpm build
-          cp target/release/rpmbuild/RPMS/x86_64/*.rpm dist/infors-${{ env.VERSION }}-REHL-x86_64.rpm
+          VER="${VERSION#v}"
+          mkdir -p "$HOME/rpmbuild/SOURCES" "$HOME/rpmbuild/SPECS"
+          git archive --format=tar.gz --prefix="infors-$VER/" \
+            -o "$HOME/rpmbuild/SOURCES/v$VER.tar.gz" HEAD
+          cp infors.spec "$HOME/rpmbuild/SPECS/"
+          rpmbuild -ba "$HOME/rpmbuild/SPECS/infors.spec" \
+            --define "debug_package %{nil}" \
+            --nodeps
+          cp "$HOME"/rpmbuild/RPMS/x86_64/*.rpm dist/infors-${{ env.VERSION }}-rhel-x86_64.rpm
 
       # - name: Build .rpm package [aarch64]
       #   run: |
@@ -106,7 +112,7 @@ jobs:
           echo "| [infors-${VERSION}-debian-x86_64.deb](https://github.com/Unanimous-Inc/infors/releases/download/${VERSION}/infors-${VERSION}-debian-x86_64.deb) | Debian/Ubuntu (x86_64) | .deb | \`sudo dpkg -i\` |" >> dist/RELEASE-NOTES.md
           echo "| [infors-${VERSION}-debian-aarch64.deb](https://github.com/Unanimous-Inc/infors/releases/download/${VERSION}/infors-${VERSION}-debian-aarch64.deb) | Debian/Ubuntu (ARM64) | .deb | \`sudo dpkg -i\` |" >> dist/RELEASE-NOTES.md
 
-          echo "| [infors-${VERSION}-REHL-x86_64.rpm](https://github.com/Unanimous-Inc/infors/releases/download/${VERSION}/infors-${VERSION}-REHL-x86_64.rpm) | RHEL/CentOS/Fedora (x86_64) | .rpm | \`sudo rpm -i\` |" >> dist/RELEASE-NOTES.md
+          echo "| [infors-${VERSION}-rhel-x86_64.rpm](https://github.com/Unanimous-Inc/infors/releases/download/${VERSION}/infors-${VERSION}-rhel-x86_64.rpm) | RHEL/CentOS/Fedora (x86_64) | .rpm | \`sudo rpm -i\` |" >> dist/RELEASE-NOTES.md
 
           echo "| [infors-${VERSION}-windows-x86_64.zip](https://github.com/Unanimous-Inc/infors/releases/download/${VERSION}/infors-${VERSION}-windows-x86_64.zip) | Windows (x86_64) | .zip | Extract and run \`infors-${VERSION}-windows-x86_64.exe\` |" >> dist/RELEASE-NOTES.md
           echo "| [infors-${VERSION}-windows-x86_64.exe](https://github.com/Unanimous-Inc/infors/releases/download/${VERSION}/infors-${VERSION}-windows-x86_64.exe) | Windows (x86_64) | .exe | run \`infors-${VERSION}-windows-x86_64.exe\` |" >> dist/RELEASE-NOTES.md
