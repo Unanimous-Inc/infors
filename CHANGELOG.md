@@ -26,6 +26,9 @@ All notable changes to infors are documented here. The format follows
 - `--theme auto` (and `"theme": "auto"`) derives a truecolor theme from the terminal palette by
   querying OSC 10/11/4, falling back to `COLORFGBG` and then to `default` with a warning.
   `INFORS_TERMINAL_PALETTE` supplies a palette directly for scripts and non-queryable terminals.
+- Structured output formats: `--format markdown`, `--format html` and `--format yaml` render the
+  configured layout rows as a Markdown table, a self-contained HTML page or a YAML mapping.
+  `--format json` matches `--json`, and `--format text` is the default terminal output.
 - CI now has a Linux `nix` job that builds `flake.nix` with `nix build`, so the flake is checked on
   every push and pull request instead of drifting.
 

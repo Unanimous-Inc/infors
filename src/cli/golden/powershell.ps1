@@ -14,6 +14,7 @@ Register-ArgumentCompleter -Native -CommandName 'infors' -ScriptBlock {
         '--no-config' = 'Ignore config files and use built-in defaults'
         '--donut' = 'Spin the ASCII logo as a 3D donut (Ctrl+C to exit)'
         '--json' = 'Print collected system info as JSON and exit'
+        '--format' = 'Output format (text, json, markdown, html, yaml)'
         '--timing' = 'Print per-module wall time to stderr'
         '--no-cache' = 'Disable the on-disk cache for this run'
         '--refresh' = 'Ignore cached values and rewrite the cache'
@@ -66,7 +67,7 @@ Register-ArgumentCompleter -Native -CommandName 'infors' -ScriptBlock {
     $configOptions = @('--config', '--no-config', '--shell', '--force')
     $cacheActions = @('stats', 'clear', 'prune')
     $cacheOptions = @('--config', '--no-config', '--cache-dir', '--collector', '--all', '--yes')
-    $rootCandidates = @('--version', '--help', '--list-options', '--list-modules', '--completions', '--init', '--reinit', '--config', '--no-config', '--donut', '--json', '--timing', '--no-cache', '--refresh', '--cache-dir', '--no-color', '--plain', '--theme', '--list-themes', '--no-theme', '--modules', '--only', '--hide', '--ascii_distro', '--ascii_colors', '--custom_ascii_path', '--battery-display', '--disk-display', '--disk-subtitle', '--disk-path', '--memory-unit', '--packages', '--package-managers', '--uptime', '--os-age', '--distro-display', '--color-blocks', '--cpu-temp-unit', '--memory-percent', '--no-memory-percent', '--cpu-show-temp', '--no-cpu-show-temp', '--cpu-speed', '--no-cpu-speed', '--cpu-frequency', '--no-cpu-frequency', '--cpu-cores', '--no-cpu-cores', '--cpu-brand', '--no-cpu-brand', '--shell-path', '--no-shell-path', '--shell-version', '--no-shell-version', '--refresh-rate', '--no-refresh-rate', '--de-version', '--no-de-version', '--public-ip', '--no-public-ip', 'config', 'cache')
+    $rootCandidates = @('--version', '--help', '--list-options', '--list-modules', '--completions', '--init', '--reinit', '--config', '--no-config', '--donut', '--json', '--format', '--timing', '--no-cache', '--refresh', '--cache-dir', '--no-color', '--plain', '--theme', '--list-themes', '--no-theme', '--modules', '--only', '--hide', '--ascii_distro', '--ascii_colors', '--custom_ascii_path', '--battery-display', '--disk-display', '--disk-subtitle', '--disk-path', '--memory-unit', '--packages', '--package-managers', '--uptime', '--os-age', '--distro-display', '--color-blocks', '--cpu-temp-unit', '--memory-percent', '--no-memory-percent', '--cpu-show-temp', '--no-cpu-show-temp', '--cpu-speed', '--no-cpu-speed', '--cpu-frequency', '--no-cpu-frequency', '--cpu-cores', '--no-cpu-cores', '--cpu-brand', '--no-cpu-brand', '--shell-path', '--no-shell-path', '--shell-version', '--no-shell-version', '--refresh-rate', '--no-refresh-rate', '--de-version', '--no-de-version', '--public-ip', '--no-public-ip', 'config', 'cache')
 
     $words = @($commandAst.CommandElements | ForEach-Object { $_.ToString() })
     $previous = ''

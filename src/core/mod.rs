@@ -814,6 +814,155 @@ impl Core {
         output.push_str(format!("${{label}}{} ${{value}}{}\n", label, "Unknown").as_str());
     }
 
+    /// Collects the configured modules as plain label/value rows for the
+    /// Markdown, HTML and YAML output formats.
+    ///
+    /// Decorative custom rows and breaks are skipped, labels that are pure
+    /// layout decoration fall back to the module's default label, and repeated
+    /// labels get a numeric suffix so YAML keys stay unique.
+    pub fn get_plain_rows(&mut self) -> Vec<(String, String)> {
+        self.data = self.collect_data_parallel();
+
+        let mut rows: Vec<(String, String)> = Vec::new();
+        for item in &self.layout {
+            let settings::LayoutItem::Module(module) = item else {
+                continue;
+            };
+            let Some(raw_field_name) = module.field_name() else {
+                continue;
+            };
+            if module.is_custom() {
+                continue;
+            }
+
+            let field_name = raw_field_name.to_ascii_lowercase();
+            let kind = ModuleKind::from_field_name(&field_name);
+            if matches!(kind, Some(ModuleKind::Colors)) {
+                continue;
+            }
+            let label = plain_label(module, kind.as_ref(), &field_name);
+            let mut push = |value: String| rows.push((label.clone(), value));
+
+            match kind {
+                Some(ModuleKind::Titles) => {
+                    let username = self.data.username.as_deref().unwrap_or("Unknown");
+                    let hostname = self.data.hostname.as_deref().unwrap_or("Unknown");
+                    push(format!("{username}@{hostname}"));
+                }
+                Some(ModuleKind::Os) => {
+                    push(self.data.os.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::Distro) => {
+                    push(self.data.distro.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::Model) => {
+                    push(self.data.model.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::Kernel) => {
+                    push(self.data.kernel.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::OsAge) => {
+                    push(self.data.os_age.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::Uptime) => {
+                    push(self.data.uptime.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::Packages) => {
+                    push(
+                        self.data
+                            .packages
+                            .clone()
+                            .unwrap_or_else(|| "Unknown".into()),
+                    );
+                }
+                Some(ModuleKind::Shell) => {
+                    push(self.data.shell.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::Wm) => {
+                    push(self.data.wm.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::De) => {
+                    push(self.data.de.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::Cpu) => {
+                    push(self.data.cpu.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::Gpu) => match self.data.gpu.as_ref() {
+                    Some(gpus) if gpus.is_empty() => push("No GPU found".into()),
+                    Some(gpus) => {
+                        for gpu in gpus {
+                            push(gpu.clone());
+                        }
+                    }
+                    None => push("Unknown".into()),
+                },
+                Some(ModuleKind::Memory) => {
+                    push(self.data.memory.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::Disk) => match self.data.disk.as_ref() {
+                    Some(disks) if disks.is_empty() => push("No disks found".into()),
+                    Some(disks) => {
+                        for (name, summary) in disks {
+                            push(format!("{name} {summary}"));
+                        }
+                    }
+                    None => push("No disks found".into()),
+                },
+                Some(ModuleKind::Resolution) => {
+                    push(
+                        self.data
+                            .resolution
+                            .clone()
+                            .unwrap_or_else(|| "Unknown".into()),
+                    );
+                }
+                Some(ModuleKind::Theme) => {
+                    push(self.data.theme.clone().unwrap_or_else(|| "Unknown".into()));
+                }
+                Some(ModuleKind::Battery) => match self.data.battery.as_ref() {
+                    Some(batteries) if batteries.is_empty() => push("No Battery found".into()),
+                    Some(batteries) => {
+                        for battery in batteries {
+                            push(battery.clone());
+                        }
+                    }
+                    None => push("No Battery found".into()),
+                },
+                Some(ModuleKind::Song) => {
+                    if let Some(music) = self.data.song.as_ref() {
+                        push(format!("{} — {}", music.title, music.artist));
+                    }
+                }
+                Some(ModuleKind::Colors) => {}
+                Some(ModuleKind::Extra(name)) => {
+                    let value = self
+                        .data
+                        .extras
+                        .get(name)
+                        .cloned()
+                        .flatten()
+                        .unwrap_or_else(|| "Unknown".into());
+                    push(value);
+                }
+                None => push(field_name.clone()),
+            }
+        }
+
+        let mut counts: HashMap<String, usize> = HashMap::new();
+        let mut unique = Vec::with_capacity(rows.len());
+        for (label, value) in rows {
+            let count = counts.entry(label.clone()).or_insert(0);
+            *count += 1;
+            let key = if *count == 1 {
+                label
+            } else {
+                format!("{label} {}", *count)
+            };
+            unique.push((key, value));
+        }
+        unique
+    }
+
     /// Collects the configured modules and returns them as pretty JSON.
     pub fn get_json(&mut self) -> Result<String, String> {
         self.data = self.collect_data_parallel();
@@ -898,6 +1047,50 @@ impl Core {
                 output.push_str(format!("${{label}}{} ${{value}}{}\n", label, "Unknown").as_str());
             }
         }
+    }
+}
+
+/// Picks the label shown for a module in structured output formats.
+fn plain_label(
+    module: &settings::ModuleEntry,
+    kind: Option<&ModuleKind>,
+    field_name: &str,
+) -> String {
+    if let Some(key) = module.label() {
+        let trimmed = key.trim();
+        if !trimmed.is_empty()
+            && !trimmed.contains("${")
+            && !trimmed.chars().any(|ch| "│╭├╰─╮╯".contains(ch))
+        {
+            return trimmed.to_string();
+        }
+    }
+
+    match kind {
+        Some(ModuleKind::Titles) => "User".into(),
+        Some(ModuleKind::Os) => "OS".into(),
+        Some(ModuleKind::Distro) => "Distro".into(),
+        Some(ModuleKind::Model) => "Model".into(),
+        Some(ModuleKind::Kernel) => "Kernel".into(),
+        Some(ModuleKind::OsAge) => "OS Age".into(),
+        Some(ModuleKind::Uptime) => "Uptime".into(),
+        Some(ModuleKind::Packages) => "Packages".into(),
+        Some(ModuleKind::Shell) => "Shell".into(),
+        Some(ModuleKind::Wm) => "WM".into(),
+        Some(ModuleKind::De) => "DE".into(),
+        Some(ModuleKind::Cpu) => "CPU".into(),
+        Some(ModuleKind::Gpu) => "GPU".into(),
+        Some(ModuleKind::Memory) => "Memory".into(),
+        Some(ModuleKind::Disk) => "Disk".into(),
+        Some(ModuleKind::Resolution) => "Resolution".into(),
+        Some(ModuleKind::Theme) => "Theme".into(),
+        Some(ModuleKind::Battery) => "Battery".into(),
+        Some(ModuleKind::Song) => "Playing".into(),
+        Some(ModuleKind::Colors) => "Colors".into(),
+        Some(ModuleKind::Extra(name)) => crate::modules::extras::find(name)
+            .map(|extra| extra.label.to_string())
+            .unwrap_or_else(|| field_name.to_string()),
+        None => field_name.to_string(),
     }
 }
 

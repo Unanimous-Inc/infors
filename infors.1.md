@@ -51,6 +51,8 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
   Ignore files and run with built-in defaults.
 - `--json`  
   Print collected system information as JSON and exit.
+- `--format <FORMAT>`  
+  Render the collected layout as `text` (default), `json`, `markdown`, `html` or `yaml`. `--json` is shorthand for `--format json`.
 - `--timing`  
   Print per-module wall time and whether the value came from the cache to standard error; standard output stays clean.
 - `--no-cache`  

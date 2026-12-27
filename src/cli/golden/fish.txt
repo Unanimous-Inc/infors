@@ -9,6 +9,7 @@ complete -c infors -l config
 complete -c infors -l no-config
 complete -c infors -l donut
 complete -c infors -l json
+complete -c infors -l format
 complete -c infors -l timing
 complete -c infors -l no-cache
 complete -c infors -l refresh

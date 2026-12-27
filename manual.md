@@ -617,6 +617,7 @@ Combine with other tools:
   - `infors --list-options` — Print every config key with a short description.
   - `infors --list-modules` — List every module name usable in the layout.
   - `infors --json` — Print collected values as JSON and exit.
+  - `infors --format <format>` — Render the layout as `text`, `json`, `markdown`, `html` or `yaml`.
   - `infors --timing` — Print per-module wall time (and cache hits) to stderr.
   - `infors --no-cache` — Disable the on-disk cache for this run.
   - `infors --refresh` — Ignore cached values and rewrite them.
