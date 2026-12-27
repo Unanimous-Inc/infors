@@ -1,4 +1,6 @@
-use std::{ffi::OsStr, io::Error, os::windows::ffi::OsStrExt, process::Command, ptr};
+use std::{ffi::OsStr, io::Error, os::windows::ffi::OsStrExt, process::Command, ptr, time::Duration};
+
+use crate::modules::cmd;
 use winapi::um::winnt::KEY_READ;
 use winapi::um::winnt::REG_DWORD;
 use winapi::um::winreg::{RegOpenKeyExW, RegQueryValueExW, HKEY_CURRENT_USER};
@@ -17,14 +19,14 @@ fn detect_light_dark_mode() -> &'static str {
 }
 
 fn detect_accent_color() -> Option<String> {
-    let output = Command::new("powershell")
-        .args([
+    let output = cmd::output(
+        Command::new("powershell").args([
             "-NoProfile",
             "-Command",
             "Get-ItemProperty -Path HKCU:\\Software\\Microsoft\\Windows\\DWM | Select-Object -ExpandProperty ColorizationColor",
-        ])
-        .output()
-        .ok()?;
+        ]),
+        Duration::from_millis(1500),
+    )?;
 
     if !output.status.success() {
         return None;
