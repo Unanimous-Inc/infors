@@ -35,6 +35,8 @@ module completions {
         --ascii_distro: string          # Override detected distro (e.g., ubuntu, arch, arch_small)
         --ascii_colors: string          # Override color palette (e.g., 2,7,3 or "distro")
         --custom_ascii_path: string     # Use ASCII art from the given file path
+        --logo-image: string            # Render an image logo (PNG or PPM) via kitty or sixel
+        --logo-protocol: string         # Logo graphics protocol (auto, kitty, sixel, ascii)
         --battery-display: string       # Battery output style (off, bar, infobar, barinfo)
         --disk-display: string          # Disk output style (info, percentage, infobar, barinfo, bar)
         --disk-subtitle: string         # Disk subtitle (name, dir, none, mount)
