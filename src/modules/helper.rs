@@ -673,6 +673,7 @@ EXAMPLES:
   infors cache clear --all       🗑️  Delete everything in the cache
   infors --completions bash      🐚 Generate shell completions
   infors --list-options          📜 View all available configuration keys
+  infors --list-options --json   🧾 The same reference as JSON
   infors config path             📍 Where does my config live?
   infors config check            ✅ Does my config parse?
   infors config show             👀 What values actually run?
