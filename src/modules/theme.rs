@@ -781,6 +781,9 @@ pub fn resolve(
     }
 
     if let Some(name) = cli.map(str::trim).filter(|value| !value.is_empty()) {
+        if name.eq_ignore_ascii_case(AUTO_THEME_NAME) {
+            return Ok(resolve_auto());
+        }
         if let Some(theme) = user.find(name) {
             return Ok(ResolvedTheme {
                 theme,
@@ -803,6 +806,9 @@ pub fn resolve(
     }
 
     if let Some(name) = config.map(str::trim).filter(|value| !value.is_empty()) {
+        if name.eq_ignore_ascii_case(AUTO_THEME_NAME) {
+            return Ok(resolve_auto());
+        }
         if let Some(theme) = user.find(name) {
             return Ok(ResolvedTheme {
                 theme,
