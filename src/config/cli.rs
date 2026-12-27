@@ -197,7 +197,7 @@ pub fn run(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
             0
         }
         Action::Init => init(command),
-        Action::Check => check(command),
+        Action::Check => check(command, overrides),
         Action::Edit => edit(command),
         Action::Show => show(command, overrides),
         Action::Schema => {
@@ -262,18 +262,44 @@ fn init(command: &ConfigCommand) -> i32 {
     }
 }
 
-fn check(command: &ConfigCommand) -> i32 {
+fn check(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
     let path = active_config_path(command.config_path.as_deref());
+    let json = wants_json(overrides);
 
     let source = match std::fs::read_to_string(&path) {
         Ok(source) => source,
         Err(err) if err.kind() == io::ErrorKind::NotFound => {
-            eprintln!("❌ No config file at {}", path.display());
-            eprintln!("   hint: run `infors config init` to create one, or pass --config <path>");
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "error": format!("No config file at {}", path.display()),
+                        "hint": "run `infors config init` to create one, or pass --config <path>",
+                    }))
+                );
+            } else {
+                eprintln!("❌ No config file at {}", path.display());
+                eprintln!(
+                    "   hint: run `infors config init` to create one, or pass --config <path>"
+                );
+            }
             return 1;
         }
         Err(err) => {
-            eprintln!("❌ Could not read {}: {err}", path.display());
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "error": format!("Could not read {}: {err}", path.display()),
+                    }))
+                );
+            } else {
+                eprintln!("❌ Could not read {}: {err}", path.display());
+            }
             return 1;
         }
     };
@@ -284,7 +310,28 @@ fn check(command: &ConfigCommand) -> i32 {
             flags,
             modules,
         } => {
-            if warnings.is_empty() {
+            if json {
+                let warnings: Vec<serde_json::Value> = warnings
+                    .iter()
+                    .map(|warning| {
+                        serde_json::json!({
+                            "message": warning.message,
+                            "line": warning.line,
+                            "column": warning.column,
+                        })
+                    })
+                    .collect();
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": true,
+                        "path": path.display().to_string(),
+                        "flags": flags,
+                        "modules": modules,
+                        "warnings": warnings,
+                    }))
+                );
+            } else if warnings.is_empty() {
                 println!(
                     "✔️ Config OK: {} ({flags} flags keys, {modules} modules)",
                     path.display()
@@ -313,12 +360,27 @@ fn check(command: &ConfigCommand) -> i32 {
             message,
             hint,
         } => {
-            eprintln!("❌ {}:{line}:{column}", path.display());
-            if let Some(key) = key {
-                eprintln!("   key:   {key}");
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "line": line,
+                        "column": column,
+                        "key": key,
+                        "error": message,
+                        "hint": hint,
+                    }))
+                );
+            } else {
+                eprintln!("❌ {}:{line}:{column}", path.display());
+                if let Some(key) = key {
+                    eprintln!("   key:   {key}");
+                }
+                eprintln!("   error: {message}");
+                eprintln!("   hint:  {hint}");
             }
-            eprintln!("   error: {message}");
-            eprintln!("   hint:  {hint}");
             1
         }
     }
