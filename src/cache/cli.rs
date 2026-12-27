@@ -6,7 +6,7 @@
 
 use super::{CACHEABLE, CacheConfig, default_ttl_seconds, manage, unix_now};
 use crate::config::{self, diagnostics, settings::CacheSection};
-use crate::modules::helper::CliOverrides;
+use crate::modules::helper::{CliOverrides, wants_json};
 use std::path::Path;
 
 /// One `infors cache` action, as `--help` and the completion scripts describe it.
@@ -170,7 +170,7 @@ pub fn run(command: &CacheCommand, overrides: &CliOverrides) -> i32 {
     };
 
     match command.action {
-        Action::Stats => stats(&config, &dir),
+        Action::Stats => stats(&config, &dir, overrides),
         Action::Clear => clear(command, &config, &dir),
         Action::Prune => prune(&config, &dir),
     }
@@ -209,9 +209,42 @@ fn management_config(overrides: &CliOverrides) -> CacheConfig {
     CacheConfig::from_config(&section, false, false, overrides.cache_dir.as_deref())
 }
 
-fn stats(config: &CacheConfig, dir: &Path) -> i32 {
+fn stats(config: &CacheConfig, dir: &Path, overrides: &CliOverrides) -> i32 {
     let scan = manage::scan(dir, &config.ttl_seconds, unix_now());
     let evictions = manage::read_evictions(dir);
+    if wants_json(overrides) {
+        let collectors: Vec<serde_json::Value> = scan
+            .rows
+            .iter()
+            .map(|row| {
+                serde_json::json!({
+                    "collector": row.collector,
+                    "entries": row.entries,
+                    "bytes": row.bytes,
+                    "oldest_age": row.oldest_age,
+                    "newest_age": row.newest_age,
+                    "ttl": row.ttl,
+                    "state": row.state.map(|state| state.label()),
+                })
+            })
+            .collect();
+        print!(
+            "{}",
+            crate::formats::render_json(&serde_json::json!({
+                "dir": scan.dir.display().to_string(),
+                "exists": scan.exists,
+                "enabled": config.enabled,
+                "max_bytes": config.max_bytes,
+                "evictions": evictions,
+                "total_entries": scan.total_entries,
+                "total_bytes": scan.total_bytes,
+                "reclaimable_entries": scan.reclaimable_entries,
+                "reclaimable_bytes": scan.reclaimable_bytes,
+                "collectors": collectors,
+            }))
+        );
+        return 0;
+    }
     print!(
         "{}",
         manage::render_stats(&scan, config.enabled, config.max_bytes, evictions)
