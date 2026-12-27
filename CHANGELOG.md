@@ -21,6 +21,8 @@ All notable changes to infors are documented here. The format follows
   the RPM spec.
 - The `processes` extra module reports the number of running processes, joining the existing
   `load`, `users` and `swap` system modules.
+- New extra modules: `time` (local date and time), `sound` (audio server or sound card),
+  `wallpaper` (current desktop wallpaper path) and `editor` (`$VISUAL` / `$EDITOR`).
 - CI now has a Linux `nix` job that builds `flake.nix` with `nix build`, so the flake is checked on
   every push and pull request instead of drifting.
 
