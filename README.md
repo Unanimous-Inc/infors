@@ -238,7 +238,7 @@ Head over to the [issues](https://github.com/Unanimous-Inc/infors/issues)!
 ## 🚀 Features
 
 - ⚡ Blazing fast startup thanks to Rust
-- 🎨 Customizable output layout with colorized terminal output
+- 🎨 Customizable output layout with colorized terminal output, side-by-side, stacked and multi-column modes
 - 🧩 Modular design — enable or disable components via config
 - 💾 Smart defaults but easily extendable
 - 📦 Detects installed packages, shell, GPU, DE/WM, and more
@@ -479,6 +479,8 @@ The `flags` object fine-tunes how each block is rendered. Values shown below mat
 | `disk_display` | `info`, `percentage`, `infobar`, `barinfo`, `bar` | `"info"` | Disk usage presentation for each mount. |
 | `disk_subtitle` | `name`, `dir`, `none`, `mount` | `"dir"` | Label used alongside disk usage. |
 | `disk_paths` | list of paths | `[]` | Mount points reported by the disk module. Empty means every real mount. |
+| `layout_mode` | `side-by-side`, `stacked`, `columns` | `"side-by-side"` | Logo beside info, logo above info, or info in columns. |
+| `columns` | `0`–`8` | `0` | Column count for `columns` mode; `0` picks a count from the terminal width. |
 | `memory_percent` | `true` / `false` | `true` | Add percentage to the memory line. |
 | `memory_unit` | `kib`, `mib`, `gib` | `"mib"` | Preferred memory units. |
 | `package_managers` | `off`, `on`, `tiny` | `"tiny"` | Package counter verbosity. |
@@ -600,7 +602,7 @@ Need a temporary tweak for screenshots or testing? infors now mirrors most `flag
 - `--disk-path /,/home` limits the disk module to specific mount points.
 - ASCII controls: `--ascii_distro <name>`, `--ascii_colors <list>`, `--custom_ascii_path <file>`, and `--color-blocks <glyph>`.
 - Formatting knobs: `--battery-display`, `--disk-display`, `--disk-subtitle`, `--memory-unit`, `--packages`, `--uptime`, `--os-age`, `--distro-display`, `--cpu-temp-unit`.
-- Layout helpers: `--only cpu,memory,shell` renders just the listed modules; `--hide gpu` removes modules from the current layout.
+- Layout helpers: `--only cpu,memory,shell` renders just the listed modules; `--hide gpu` removes modules from the current layout; `--layout side-by-side|stacked|columns` picks the arrangement and `--columns <n>` sets the column count (`0` = auto).
 - Fun: `--donut` spins the ASCII logo as a 3D donut in your terminal (Ctrl+C to stop; a single frame is printed when output is piped).
 - Boolean toggles come in pairs—use `--cpu-speed` / `--no-cpu-speed`, `--shell-path` / `--no-shell-path`, `--memory-percent` / `--no-memory-percent`, etc., for quick on/off control of individual fields.
 
