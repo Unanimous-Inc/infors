@@ -86,9 +86,9 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `--logo-protocol <MODE>`  
   Choose the image logo protocol: `auto`, `kitty`, `sixel` or `ascii`.
 - `--theme <NAME>`  
-  Use a color theme for this run: a bundled one (for example `nord` or `catppuccin-mocha`) or one from the themes directory.
+  Use a color theme for this run: a bundled one (for example `nord` or `catppuccin-mocha`), `auto` from the terminal palette, or one from the themes directory.
 - `--list-themes`  
-  List every theme with a preview swatch line and its source (`bundled` or `user`), then exit.
+  List every theme with a preview swatch line and its source (`auto`, `bundled` or `user`), then exit.
 - `--no-theme`  
   Ignore config and CLI themes and use the built-in default palette.
 - `--color-blocks <GLYPH>`  
@@ -160,7 +160,7 @@ The configuration file is:
 Edit the file to adjust appearance, enabled modules, spacing, or output order.
 
 ## THEMES
-infors ships nine palettes and loads more from a themes directory:
+infors ships nine bundled palettes plus `auto` from the terminal palette, and loads more from a themes directory:
 - Linux / BSD: `$XDG_CONFIG_HOME/infors/themes` (usually `~/.config/infors/themes`)
 - Windows: `%APPDATA%\infors\themes`
 
@@ -168,7 +168,7 @@ Each `*.jsonc` file there holds one palette with the same fields as the bundled 
 
 `--theme auto` (or `"theme": "auto"`) derives a truecolor theme from the terminal palette using OSC 10/11/4 queries, falling back to `COLORFGBG` and then to `default` with a warning. `INFORS_TERMINAL_PALETTE` can supply a palette directly (`fg=#eeeeee;bg=#101010;4=#3366cc`).
 
-Precedence, highest first: `--no-theme`, `--theme <NAME>`, the config `theme` key, then `default`. A user file shadows a bundled theme with the same name. `--list-themes` marks every row `bundled` or `user`. An omitted color falls back to the default palette with one warning on stderr, and a file that is not UTF-8, is not valid JSONC, or has a wrongly typed field is reported with its file name, field and expected type, then skipped in favor of `default`; the run never aborts because of a theme file.
+Precedence, highest first: `--no-theme`, `--theme <NAME>`, the config `theme` key, then `default`. A user file shadows a bundled theme with the same name. `--list-themes` marks every row `auto`, `bundled` or `user`. An omitted color falls back to the default palette with one warning on stderr, and a file that is not UTF-8, is not valid JSONC, or has a wrongly typed field is reported with its file name, field and expected type, then skipped in favor of `default`; the run never aborts because of a theme file.
 
 ## SHELL COMPLETIONS
 `infors --completions <SHELL>` writes a completion script for `bash`, `zsh`, `fish`, `powershell`, `nushell` and `elvish`. Every script knows the full flag set, both halves of each boolean toggle and the six `config` actions, and offers the module names for `--modules`, `--only` and `--hide`, the theme names for `--theme` and the six supported shells for `--completions` as values. The flag list is generated from the same table as `infors --help`.
