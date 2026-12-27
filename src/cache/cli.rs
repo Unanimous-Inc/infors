@@ -433,6 +433,7 @@ OPTIONS:
 GLOBAL:
       --cache-dir <path>  Act on this directory instead of the configured one
       --no-config         Ignore the config file and use the built-in TTLs
+      --json              Print stats, clear and prune reports as JSON
 
 NOTES:
   An entry is only ever an optimization, so deleting one costs nothing but a
@@ -441,6 +442,7 @@ NOTES:
 
 EXAMPLES:
   infors cache stats                       📊 What is cached, and how big?
+  infors cache stats --json                🧾 The same report for scripts
   infors cache prune                       🧹 Reclaim expired and corrupt entries
   infors cache clear --all                 🗑️  Delete everything
   infors cache clear --collector packages  🗑️  Delete one collector

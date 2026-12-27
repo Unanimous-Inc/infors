@@ -670,6 +670,8 @@ Entries are versioned with a schema tag and the collector name. Corrupt, truncat
 
 `cache clear` never guesses: with neither `--all` nor `--collector` it prints how much it would remove and exits non-zero, and `--yes` alone means "yes, everything". Nothing outside the cache directory is ever touched, and a cache directory that does not exist is reported as empty instead of as an error. The output is plain text with no color, so `infors cache stats | grep packages` works in scripts.
 
+Every `infors cache` action also accepts `--json` (or `--format json`). `cache stats --json` reports `dir`, `exists`, `enabled`, `max_bytes`, `evictions`, the totals and a `collectors` array whose rows carry `collector`, `entries`, `bytes`, `oldest_age`, `newest_age`, `ttl` and `state`. `clear` and `prune` report what they removed, kept and failed to remove, and still exit non-zero on a refusal or a failed delete.
+
 ## 🎯 Roadmap
 
 | Feature                     | Status        |
