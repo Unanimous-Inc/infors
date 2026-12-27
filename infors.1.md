@@ -40,7 +40,7 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `-h`, `--help`  
   Show usage information and exit.
 - `-l`, `--list-options`  
-  List all configuration keys and accepted values.
+  List all configuration keys and accepted values. With `--json`, print the reference as `{"sections": [...]}` with each option's `key`, `values` and `description`.
 - `-i`, `--init`  
   Create the default configuration file if it does not exist.
 - `-r`, `--reinit`  
@@ -50,7 +50,7 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `--no-config`  
   Ignore files and run with built-in defaults.
 - `--json`  
-  Print collected system information as JSON and exit. Also accepted by `config`, `cache`, `--list-themes` and `--list-modules` to print their result as JSON.
+  Print collected system information as JSON and exit. Also accepted by `config`, `cache`, `--list-themes`, `--list-modules` and `--list-options` to print their result as JSON.
 - `--format <FORMAT>`  
   Render the collected layout as `text` (default), `json`, `markdown`, `html` or `yaml`. `--json` is shorthand for `--format json`.
 - `--timing`  
@@ -214,6 +214,8 @@ Note that the Linux build links `libX11` and `libXrandr`; both must be present t
   Print the cache report as JSON.
 - `infors --list-themes --json`  
   Print every theme with its source and palette as JSON.
+- `infors --list-options --json`  
+  Print the configuration reference as JSON.
 - `infors --theme nord-ish`  
   Use a user theme whose palette lives in `$XDG_CONFIG_HOME/infors/themes/nord-ish.jsonc`.
 - `fortune | cowsay | infors`  

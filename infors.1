@@ -76,6 +76,9 @@ Show usage information and exit.
 .P
 .PD
 List all configuration keys and accepted values.
+With \f[CR]\-\-json\f[R], print the reference as
+\f[CR]{"sections": [...]}\f[R] with each option\[aq]s
+\f[CR]key\f[R], \f[CR]values\f[R] and \f[CR]description\f[R].
 .IP \[bu] 2
 \f[CR]\-i\f[R], \f[CR]\-\-init\f[R]
 .PD 0
@@ -107,8 +110,8 @@ Ignore files and run with built\-in defaults.
 .PD
 Print collected system information as JSON and exit.
 Also accepted by \f[CR]config\f[R], \f[CR]cache\f[R],
-\f[CR]\-\-list\-themes\f[R] and \f[CR]\-\-list\-modules\f[R]
-to print their result as JSON.
+\f[CR]\-\-list\-themes\f[R], \f[CR]\-\-list\-modules\f[R] and
+\f[CR]\-\-list\-options\f[R] to print their result as JSON.
 .IP \[bu] 2
 \f[CR]\-\-format <FORMAT>\f[R]
 .PD 0
@@ -614,6 +617,12 @@ Print the cache report as JSON.
 .P
 .PD
 Print every theme with its source and palette as JSON.
+.IP \[bu] 2
+\f[CR]infors \-\-list\-options \-\-json\f[R]
+.PD 0
+.P
+.PD
+Print the configuration reference as JSON.
 .IP \[bu] 2
 \f[CR]infors \-\-theme nord\-ish\f[R]
 .PD 0
