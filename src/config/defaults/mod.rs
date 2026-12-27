@@ -90,6 +90,14 @@ pub const DEFAULT_CONFIG: &str = r#"// ===============================
         // Example: ["/", "/home"]
         "disk_paths": [],
 
+        // How the logo and information are arranged.
+        // Options: "side-by-side", "stacked", "columns"
+        "layout_mode": "side-by-side",
+
+        // Number of columns for the "columns" layout. 0 picks a count from the terminal width.
+        // Options: 0-8
+        "columns": 0,
+
         // Show memory usage as a percentage.
         // options: true or false
         "memory_percent": true,
