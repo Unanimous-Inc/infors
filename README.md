@@ -252,7 +252,7 @@ Head over to the [issues](https://github.com/Unanimous-Inc/infors/issues)!
 - 🛠️ `infors config path|init|check|edit|show|schema` — find, validate, and see exactly what your config resolves to
 - 💽 Optional on-disk cache for slow collectors (`--no-cache`, `--refresh`, `--cache-dir`) plus `--timing` per-module profiling
 - 🧹 `infors cache stats|prune|clear` — see what is cached, reclaim what is stale, and bound the directory with `cache.max_bytes`
-- 🧩 20+ extra modules: swap, load average, process count, logged-in users, local IP, Wi-Fi SSID, VPN, opt-in public IP, timezone, BIOS, boot mode, virtualization, GPU driver, battery time and more
+- 🧩 20+ extra modules: swap, load average, process count, logged-in users, local IP, Wi-Fi SSID, VPN, opt-in public IP, timezone, time, sound, wallpaper, editor, BIOS, boot mode, virtualization, GPU driver, battery time and more
 - 🖥️ Runs on Linux, Windows, macOS and FreeBSD — see [Supported platforms](#️-supported-platforms)
 
 
@@ -533,7 +533,7 @@ Rearrange, duplicate, or remove entries to customize your output. Insert `"break
 
 Besides the built-in collectors, these extra module types are available (run `infors --list-modules` for the full list):
 
-`swap`, `icons`, `cursor`, `wm_theme`, `local_ip`, `wifi`, `vpn`, `public_ip`, `terminal`, `locale`, `timezone`, `board`, `bios`, `boot_mode`, `virtualization`, `gpu_driver`, `battery_time`, `dark_mode`, `load`, `processes`, `users`, `init`, `display_server`, `wsl`, `font`
+`swap`, `icons`, `cursor`, `wm_theme`, `local_ip`, `wifi`, `vpn`, `public_ip`, `terminal`, `locale`, `timezone`, `time`, `board`, `bios`, `boot_mode`, `virtualization`, `gpu_driver`, `battery_time`, `dark_mode`, `load`, `processes`, `users`, `init`, `display_server`, `wsl`, `font`, `sound`, `wallpaper`, `editor`
 
 ---
 
