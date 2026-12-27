@@ -60,8 +60,9 @@ Every release also publishes prebuilt binaries on the
 | Other Linux | `infors-2.1.0-linux-x86_64.tar.gz`, `infors-2.1.0-linux-aarch64.tar.gz` |
 | Windows | None — install the Linux build inside [WSL](https://learn.microsoft.com/windows/wsl/); see [Windows: install through WSL](#windows-install-through-wsl) |
 
-Homebrew, winget and the AUR are **not published yet** — there is no `brew install infors`,
-`winget install infors` or `yay -S infors` to point at today, so Arch and macOS users run
+Homebrew and winget are **not published yet**, and there is no AUR package: there is no
+`brew install infors`, `winget install infors` or `yay -S infors` to point at today. Arch users
+can build from the PKGBUILD in this repository (see Arch Linux below); macOS users run
 `cargo install infors`. Per-platform commands follow.
 
 ### Debian / Ubuntu (`.deb`)
@@ -94,11 +95,18 @@ infors does not publish Windows binaries. On Windows, install the Linux build in
 distribution, and the `wsl` extra module reports the Windows build behind it (for example
 `Windows 11 build 22631 (WSL 2)`).
 
-### Arch Linux: no AUR package yet
+### Arch Linux: build from the PKGBUILD
 
-There is no AUR package today, so `yay -S infors` and `makepkg` against an `infors` PKGBUILD will
-fail. Until one is published, use the prebuilt tarball above, `cargo install infors`, or build from
-source. Arch is a first-class target in the platform table; only the packaging is missing.
+There is no AUR package yet, so `yay -S infors` will fail. The repository carries a PKGBUILD:
+
+```bash
+git clone https://github.com/Unanimous-Inc/infors.git
+cd infors
+makepkg -si
+```
+
+You can also use the prebuilt tarball above, `cargo install infors`, or build from source. Arch is
+a first-class target in the platform table; only the AUR publication is missing.
 
 ### macOS: no Homebrew formula or winget manifest yet
 
@@ -189,7 +197,7 @@ Head over to the [issues](https://github.com/Unanimous-Inc/infors/issues)!
     - [Fedora / RHEL / CentOS (`.rpm`)](#fedora--rhel--centos-rpm)
     - [Other Linux distributions (`.tar.gz`)](#other-linux-distributions-targz)
     - [Windows: install through WSL](#windows-install-through-wsl)
-    - [Arch Linux: no AUR package yet](#arch-linux-no-aur-package-yet)
+    - [Arch Linux: build from the PKGBUILD](#arch-linux-build-from-the-pkgbuild)
     - [macOS: no Homebrew formula or winget manifest yet](#macos-no-homebrew-formula-or-winget-manifest-yet)
     - [Build from source](#build-from-source)
     - [Other ways to install](#other-ways-to-install)
@@ -387,7 +395,7 @@ colors stay readable. `assets/example-theme.jsonc` is a fully commented starting
 | Other Linux | `.tar.gz` (x86_64, aarch64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
 | Windows | WSL only — no Windows binary is released | See [Windows: install through WSL](#windows-install-through-wsl) |
 | Any (Rust) | crates.io `infors` | [crates.io](https://crates.io/crates/infors) |
-| Arch Linux | AUR | ⚠️ not published yet |
+| Arch Linux | PKGBUILD in this repository | [PKGBUILD](PKGBUILD) (no AUR package yet) |
 | macOS | Homebrew | ⚠️ not published yet |
 
 ---
@@ -637,7 +645,7 @@ Entries are versioned with a schema tag and the collector name. Corrupt, truncat
 | Windows support             | ✅ Done       |
 | Multi-Threading             | ✅ Done    |
 | CLI override options        | ✅ Done       |
-| ASCII art & theming         | 🔁 Basic      |
+| ASCII art & theming         | ✅ Done       |
 | Plugin/module system        | ❓ Maybe      |
 | Fetch info over SSH         | ❓ Maybe      |
 
