@@ -25,6 +25,9 @@ use super::utils::{DEFAULT_ANSI_ALL_COLORS, color_palette};
 /// Name of the built-in theme that reproduces the historical output.
 pub const DEFAULT_THEME_NAME: &str = "default";
 
+/// Name of the pseudo-theme that derives its palette from the terminal.
+pub const AUTO_THEME_NAME: &str = "auto";
+
 /// ANSI codes for the semantic roles a theme controls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Palette {
@@ -259,6 +262,13 @@ pub static THEMES: &[Theme] = &[
 ];
 
 /// Palette fields a user theme file may set, in [`Palette`] order.
+/// Row shown by `--list-themes` for the terminal-derived theme.
+static AUTO_THEME: Theme = Theme {
+    name: AUTO_THEME_NAME,
+    description: "auto-detected from the terminal palette",
+    palette: None,
+};
+
 const ROLE_FIELDS: [&str; 8] = [
     "title",
     "label",
