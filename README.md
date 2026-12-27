@@ -611,6 +611,8 @@ Unknown keys and unknown module names only warn, so existing configs keep workin
 
 All entries are also listed under `infors config --help`, and every script from `infors --completions <shell>` completes them.
 
+`infors --list-options` prints the full configuration reference — every `flags`, `cache`, `logo` and `modules` option with its accepted values — and `infors --list-options --json` prints the same reference as `{"sections": [...]}` for scripts, with each option's `key`, `values` and `description`.
+
 ### CLI overrides
 
 Need a temporary tweak for screenshots or testing? infors now mirrors most `flags` settings on the CLI so you can adjust the output without touching `config.jsonc`.
