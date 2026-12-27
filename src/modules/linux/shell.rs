@@ -55,7 +55,7 @@ pub fn get_shell(show_path: bool, show_version: bool) -> Option<String> {
 fn run_version_var(shell_path: &str, var: &str) -> Option<String> {
     let mut command = Command::new(shell_path);
     command.arg("-c").arg(format!("printf %s \"${}\"", var));
-    cmd::output(command, Duration::from_millis(1000))
+    cmd::output(&mut command, Duration::from_millis(1000))
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
 }
@@ -85,7 +85,7 @@ fn run_version_string(shell_path: &str) -> Option<String> {
 fn run_nu_version(shell_path: &str) -> Option<String> {
     let mut command = Command::new(shell_path);
     command.arg("-c").arg("version | get version");
-    cmd::output(command, Duration::from_millis(1000))
+    cmd::output(&mut command, Duration::from_millis(1000))
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
 }

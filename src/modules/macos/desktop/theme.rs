@@ -7,7 +7,7 @@ pub fn get_theme(_de: Option<&str>) -> Option<String> {
     let mut command = Command::new("defaults");
     command.args(["read", "-g", "AppleInterfaceStyle"]);
 
-    let output = cmd::output(command, Duration::from_millis(800))?;
+    let output = cmd::output(&mut command, Duration::from_millis(800))?;
     let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
 
     if output.status.success() {
