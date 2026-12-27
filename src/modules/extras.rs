@@ -152,6 +152,11 @@ pub static EXTRA_MODULES: &[ExtraModule] = &[
         label: "Font",
         collect: font,
     },
+    ExtraModule {
+        name: "sound",
+        label: "Sound",
+        collect: sound,
+    },
 ];
 
 /// Extra modules slow enough to be worth caching. Their collector name doubles
@@ -1170,6 +1175,58 @@ fn display_server() -> Option<String> {
 fn font() -> Option<String> {
     gsettings("org.gnome.desktop.interface", "font-name")
         .or_else(|| xfconf("xsettings", "/Gtk/FontName"))
+}
+
+/// Audio server or sound card.
+fn sound() -> Option<String> {
+    if cfg!(target_os = "linux") {
+        if let Some(info) = command("pactl", &["info"])
+            && let Some(server) = parse_pactl_info(&info)
+        {
+            return Some(server);
+        }
+        if let Some(cards) = read_trimmed("/proc/asound/cards")
+            && let Some(card) = parse_asound_cards(&cards)
+        {
+            return Some(card);
+        }
+        if std::path::Path::new("/proc/asound").exists() {
+            return Some("ALSA".to_string());
+        }
+    }
+    if cfg!(target_os = "macos") {
+        return Some("CoreAudio".to_string());
+    }
+    if cfg!(windows) {
+        return Some("Windows Audio".to_string());
+    }
+    if cfg!(target_os = "freebsd") {
+        return Some("OSS".to_string());
+    }
+    None
+}
+
+fn parse_pactl_info(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let server = line.trim().strip_prefix("Server Name:")?.trim();
+        if server.is_empty() {
+            None
+        } else {
+            Some(server.to_string())
+        }
+    })
+}
+
+fn parse_asound_cards(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let (_, rest) = line.split_once("]:")?;
+        let card = rest.trim();
+        if card.is_empty() || card.contains("no soundcards") {
+            None
+        } else {
+            Some(card.to_string())
+        }
+    })
 }
 
 #[cfg(test)]
