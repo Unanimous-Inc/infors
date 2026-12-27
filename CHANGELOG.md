@@ -32,6 +32,10 @@ All notable changes to infors are documented here. The format follows
 - Layout modes: `--layout side-by-side|stacked|columns` (or `flags.layout_mode`) chooses whether
   the logo sits beside the info, above it, or whether the info is arranged in columns;
   `--columns <n>` (or `flags.columns`, `0` = auto) sets the column count.
+- Image logos: `logo.type = "image"` with `logo.source`, or `--logo-image <path>`, renders a PNG
+  (8-bit, non-interlaced) or binary PPM (P6) image through the kitty graphics protocol or sixel.
+  `logo.protocol` / `--logo-protocol` accepts `auto` (detect kitty and sixel terminals, fall back
+  to the text logo), `kitty`, `sixel` or `ascii`.
 - CI now has a Linux `nix` job that builds `flake.nix` with `nix build`, so the flake is checked on
   every push and pull request instead of drifting.
 
