@@ -1136,6 +1136,12 @@ mod tests {
     }
 
     #[test]
+    fn counts_process_lines() {
+        assert_eq!(count_process_lines("1\n2\n3\n"), Some(3));
+        assert_eq!(count_process_lines("  \n\n"), None);
+    }
+
+    #[test]
     fn formats_human_sizes() {
         assert_eq!(human_size(512), "512 B");
         assert_eq!(human_size(1024), "1.0 KiB");
