@@ -1913,3 +1913,55 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod auto_tests {
+    use super::*;
+
+    #[test]
+    fn parses_palette_specs_and_color_forms() {
+        let palette = parse_palette_spec(
+            "fg=#eeeeee;bg=#101010;4=#3366cc;6=rgb:33/cc/cc;5=#c3c;1=#cc3333;3=#cccc33;8=#666666",
+        )
+        .expect("spec parses");
+        assert_eq!(palette.foreground, [0xee, 0xee, 0xee]);
+        assert_eq!(palette.background, [0x10, 0x10, 0x10]);
+        assert_eq!(palette.colors[4], [0x33, 0x66, 0xcc]);
+        assert_eq!(palette.colors[6], [0x33, 0xcc, 0xcc]);
+        assert_eq!(palette.colors[5], [0xcc, 0x33, 0xcc]);
+        assert_eq!(parse_color("rgb:ffff/0000/8080"), Some([255, 0, 128]));
+        assert_eq!(parse_color("#abc"), Some([0xaa, 0xbb, 0xcc]));
+        assert_eq!(parse_color("nope"), None);
+    }
+
+    #[test]
+    fn colorfgbg_selects_a_dark_or_light_palette() {
+        let dark = palette_from_colorfgbg("15;0").expect("dark");
+        assert_eq!(dark.background, [0, 0, 0]);
+        let light = palette_from_colorfgbg("0;15").expect("light");
+        assert_eq!(light.background, [255, 255, 255]);
+        assert!(palette_from_colorfgbg("99;0").is_none());
+    }
+
+    #[test]
+    fn parses_osc_responses() {
+        let buffer = b"\x1b]10;rgb:eeee/eeee/eeee\x07\x1b]11;rgb:1010/1010/1010\x07\x1b]4;4;rgb:3333/6666/cccc\x07";
+        let palette = parse_osc_responses(buffer).expect("osc parses");
+        assert_eq!(palette.foreground, [0xee, 0xee, 0xee]);
+        assert_eq!(palette.background, [0x10, 0x10, 0x10]);
+        assert_eq!(palette.colors[4], [0x33, 0x66, 0xcc]);
+    }
+
+    #[test]
+    fn auto_theme_uses_truecolor_codes_from_the_palette() {
+        let palette = parse_palette_spec(
+            "fg=#eeeeee;bg=#101010;4=#3366cc;6=#33cccc;5=#cc33cc;1=#cc3333;3=#cccc33;8=#666666",
+        )
+        .unwrap();
+        let theme = build_auto_theme(&palette);
+        let p = theme.palette.expect("auto theme has a palette");
+        assert!(p.title.contains("51;204;204"), "title: {}", p.title);
+        assert!(p.label.contains("51;102;204"), "label: {}", p.label);
+        assert!(p.value.contains("238;238;238"), "value: {}", p.value);
+    }
+}
