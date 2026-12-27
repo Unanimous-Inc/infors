@@ -1,6 +1,9 @@
 use std::env;
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
+
+use crate::modules::cmd;
 
 /// Get the current shell name and version.
 ///
@@ -50,25 +53,23 @@ pub fn get_shell(show_path: bool, show_version: bool) -> Option<String> {
 }
 
 fn run_version_var(shell_path: &str, var: &str) -> Option<String> {
-    Command::new(shell_path)
-        .arg("-c")
-        .arg(format!("printf %s \"${}\"", var))
-        .output()
-        .ok()
+    let mut command = Command::new(shell_path);
+    command.arg("-c").arg(format!("printf %s \"${}\"", var));
+    cmd::output(command, Duration::from_millis(1000))
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
 }
 
 fn run_version_arg(shell_path: &str, arg: &str) -> Option<String> {
-    Command::new(shell_path)
-        .arg(arg)
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| {
-            let s = String::from_utf8_lossy(&o.stdout);
-            s.lines().next().unwrap_or("").trim().to_string()
-        })
+    cmd::output(
+        Command::new(shell_path).arg(arg),
+        Duration::from_millis(1000),
+    )
+    .filter(|o| o.status.success())
+    .map(|o| {
+        let s = String::from_utf8_lossy(&o.stdout);
+        s.lines().next().unwrap_or("").trim().to_string()
+    })
 }
 
 fn run_version_string(shell_path: &str) -> Option<String> {
@@ -82,21 +83,19 @@ fn run_version_string(shell_path: &str) -> Option<String> {
 }
 
 fn run_nu_version(shell_path: &str) -> Option<String> {
-    Command::new(shell_path)
-        .arg("-c")
-        .arg("version | get version")
-        .output()
-        .ok()
+    let mut command = Command::new(shell_path);
+    command.arg("-c").arg("version | get version");
+    cmd::output(command, Duration::from_millis(1000))
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
 }
 
 fn run_yash_version(shell_path: &str) -> Option<String> {
-    let out = Command::new(shell_path)
-        .arg("--version")
-        .output()
-        .ok()?
-        .stdout;
+    let out = cmd::output(
+        Command::new(shell_path).arg("--version"),
+        Duration::from_millis(1000),
+    )?
+    .stdout;
     let raw = String::from_utf8_lossy(&out);
     let cleaned = raw
         .replace("yash", "")
