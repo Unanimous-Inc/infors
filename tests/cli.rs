@@ -1225,3 +1225,71 @@ fn public_ip_requires_the_explicit_flag() {
     assert_eq!(value["extras"]["public_ip"], "203.0.113.7");
     assert!(marker.exists(), "--public-ip did not query the address");
 }
+
+#[test]
+fn system_modules_report_load_processes_users_and_swap() {
+    let sandbox = Sandbox::new("system-modules");
+    let listing = sandbox.run(&["--list-modules"]);
+    assert_success(&listing);
+    let names = stdout(&listing);
+    for name in ["load", "processes", "users", "swap"] {
+        assert!(
+            names.lines().any(|line| line == name),
+            "--list-modules omits {name}"
+        );
+    }
+
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "load,processes,users,swap",
+        "--json",
+    ]);
+    assert_success(&output);
+    let value: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("stdout is JSON");
+    let extras = value["extras"].as_object().expect("extras object");
+
+    if cfg!(windows) {
+        assert!(extras["load"].is_null() || extras["load"].is_string());
+    } else {
+        let load = extras["load"].as_str().expect("load is a string");
+        let parts: Vec<&str> = load.split_whitespace().collect();
+        assert_eq!(
+            parts.len(),
+            3,
+            "load average should have three values: {load}"
+        );
+        for part in parts {
+            assert!(
+                part.parse::<f64>().is_ok(),
+                "load value is not numeric: {part}"
+            );
+        }
+    }
+
+    let processes = extras["processes"].as_str().expect("processes is a string");
+    assert!(
+        processes.parse::<u64>().is_ok_and(|count| count > 0),
+        "process count should be a positive integer: {processes}"
+    );
+
+    match &extras["users"] {
+        serde_json::Value::Null => {}
+        serde_json::Value::String(users) => {
+            assert!(
+                users.contains('('),
+                "users should name the sessions: {users}"
+            );
+        }
+        other => panic!("users should be a string or null, got {other}"),
+    }
+
+    match &extras["swap"] {
+        serde_json::Value::Null => {}
+        serde_json::Value::String(swap) => {
+            assert!(swap.contains(" / "), "swap should be used / total: {swap}");
+        }
+        other => panic!("swap should be a string or null, got {other}"),
+    }
+}
