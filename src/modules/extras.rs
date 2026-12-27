@@ -549,13 +549,9 @@ fn vpn_kind(interface: &str) -> Option<&'static str> {
         Some("IPsec")
     } else if interface.starts_with("ppp") {
         Some("PPP")
-    } else if interface.starts_with("tun") {
+    } else if interface.starts_with("tun") || interface.starts_with("tap") {
         Some("OpenVPN")
-    } else if interface.starts_with("tap") {
-        Some("OpenVPN")
-    } else if interface.starts_with("utun") {
-        Some("VPN")
-    } else if interface.starts_with("vpn") {
+    } else if interface.starts_with("utun") || interface.starts_with("vpn") {
         Some("VPN")
     } else {
         None
@@ -601,7 +597,7 @@ fn parse_scutil_vpn(output: &str) -> Vec<String> {
         .lines()
         .filter(|line| line.trim_start().starts_with('*') && line.contains("(Connected)"))
         .filter_map(|line| {
-            let name = line.split('\t').last().unwrap_or(line).trim();
+            let name = line.split('\t').next_back().unwrap_or(line).trim();
             if name.is_empty() {
                 None
             } else {
