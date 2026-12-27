@@ -1387,3 +1387,67 @@ fn list_themes_shows_the_auto_row() {
         "--list-themes should show the auto row: {listing}"
     );
 }
+
+#[test]
+fn structured_output_formats_render_the_layout() {
+    let sandbox = Sandbox::new("formats");
+
+    let markdown = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "distro,kernel",
+        "--format",
+        "markdown",
+    ]);
+    assert_success(&markdown);
+    let text = stdout(&markdown);
+    assert!(text.starts_with("# infors\n\n| Module | Value |"), "{text}");
+    assert!(text.contains("| Distro |"), "{text}");
+    assert!(text.contains("| Kernel |"), "{text}");
+
+    let html = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "distro,kernel",
+        "--format",
+        "html",
+    ]);
+    assert_success(&html);
+    let text = stdout(&html);
+    assert!(text.starts_with("<!DOCTYPE html>"), "{text}");
+    assert!(text.contains("<table>"), "{text}");
+    assert!(text.contains("<td>Distro</td>"), "{text}");
+    assert!(text.contains("<td>Kernel</td>"), "{text}");
+
+    let yaml = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "distro,kernel",
+        "--format",
+        "yaml",
+    ]);
+    assert_success(&yaml);
+    let text = stdout(&yaml);
+    assert!(text.contains("Distro: "), "{text}");
+    assert!(text.contains("Kernel: "), "{text}");
+
+    let json = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "distro,kernel",
+        "--format",
+        "json",
+    ]);
+    assert_success(&json);
+    let value: serde_json::Value =
+        serde_json::from_str(&stdout(&json)).expect("--format json emits JSON");
+    assert!(value.get("distro").is_some());
+    assert!(value.get("kernel").is_some());
+
+    let bad = sandbox.run(&["--no-config", "--format", "bogus"]);
+    assert_failure(&bad);
+}
