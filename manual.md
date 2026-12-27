@@ -253,6 +253,8 @@ Piped input (for example `fortune | cowsay | infors`) always overrides `ascii_di
 | `distro_display` | `name`, `name_version`, `name_arch`, `name_model`, `name_model_version`, `name_model_arch`, `name_model_version_arch` | `"name"` | Level of OS detail shown. |
 | `disk_display` | `info`, `percentage`, `infobar`, `barinfo`, `bar` | `"info"` | Disk usage layout. |
 | `disk_subtitle` | `name`, `dir`, `none`, `mount` | `"dir"` | Per-disk subtitle label. |
+| `layout_mode` | `side-by-side`, `stacked`, `columns` | `"side-by-side"` | Logo beside info, logo above info, or info in columns. |
+| `columns` | `0`–`8` | `0` | Column count for `columns` mode; `0` picks a count from the terminal width. |
 | `memory_percent` | `true` / `false` | `true` | Add percentage to the memory row. |
 | `memory_unit` | `kib`, `mib`, `gib` | `"mib"` | Preferred unit for memory. |
 | `package_managers` | `off`, `on`, `tiny` | `"tiny"` | Package counter verbosity. |
@@ -668,6 +670,8 @@ Combine with other tools:
   - `--hide gpu,colors` — Remove specific modules from the current layout.
   - `--modules cpu,memory,disk` — Build the layout from scratch using the listed modules.
   - `--disk-path /,/home` — Limit the disk module to specific mount points.
+  - `--layout side-by-side|stacked|columns` — Pick the logo/info arrangement.
+  - `--columns <n>` — Set the column count for `columns` mode (`0` = auto).
 
 - **Config subcommands**
   - `infors config path [--shell]` — Print the active config path (or an `export XDG_CONFIG_HOME=...` line).

@@ -226,6 +226,16 @@ pub const OPTIONS: &[CliOption] = &[
         "Limit the disk module to specific mount points",
     ),
     valued(
+        "--layout",
+        "<mode>",
+        "Layout mode (side-by-side, stacked, columns)",
+    ),
+    valued(
+        "--columns",
+        "<n>",
+        "Number of columns for --layout columns (0 = auto)",
+    ),
+    valued(
         "--memory-unit",
         "<unit>",
         "Force memory unit (kib, mib, gib)",
@@ -346,6 +356,8 @@ pub const HELP_GROUPS: &[HelpGroup] = &[
             HelpRow::Flag("--cpu-temp-unit"),
             HelpRow::Flag("--only"),
             HelpRow::Flag("--hide"),
+            HelpRow::Flag("--layout"),
+            HelpRow::Flag("--columns"),
         ],
     },
     HelpGroup {

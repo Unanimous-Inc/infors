@@ -34,6 +34,8 @@ Register-ArgumentCompleter -Native -CommandName 'infors' -ScriptBlock {
         '--disk-display' = 'Disk output style (info, percentage, infobar, barinfo, bar)'
         '--disk-subtitle' = 'Disk subtitle (name, dir, none, mount)'
         '--disk-path' = 'Limit the disk module to specific mount points'
+        '--layout' = 'Layout mode (side-by-side, stacked, columns)'
+        '--columns' = 'Number of columns for --layout columns (0 = auto)'
         '--memory-unit' = 'Force memory unit (kib, mib, gib)'
         '--packages' = 'Package summary verbosity (off, on, tiny)'
         '--package-managers' = 'Package summary verbosity (off, on, tiny)'
@@ -67,7 +69,7 @@ Register-ArgumentCompleter -Native -CommandName 'infors' -ScriptBlock {
     $configOptions = @('--config', '--no-config', '--shell', '--force')
     $cacheActions = @('stats', 'clear', 'prune')
     $cacheOptions = @('--config', '--no-config', '--cache-dir', '--collector', '--all', '--yes')
-    $rootCandidates = @('--version', '--help', '--list-options', '--list-modules', '--completions', '--init', '--reinit', '--config', '--no-config', '--donut', '--json', '--format', '--timing', '--no-cache', '--refresh', '--cache-dir', '--no-color', '--plain', '--theme', '--list-themes', '--no-theme', '--modules', '--only', '--hide', '--ascii_distro', '--ascii_colors', '--custom_ascii_path', '--battery-display', '--disk-display', '--disk-subtitle', '--disk-path', '--memory-unit', '--packages', '--package-managers', '--uptime', '--os-age', '--distro-display', '--color-blocks', '--cpu-temp-unit', '--memory-percent', '--no-memory-percent', '--cpu-show-temp', '--no-cpu-show-temp', '--cpu-speed', '--no-cpu-speed', '--cpu-frequency', '--no-cpu-frequency', '--cpu-cores', '--no-cpu-cores', '--cpu-brand', '--no-cpu-brand', '--shell-path', '--no-shell-path', '--shell-version', '--no-shell-version', '--refresh-rate', '--no-refresh-rate', '--de-version', '--no-de-version', '--public-ip', '--no-public-ip', 'config', 'cache')
+    $rootCandidates = @('--version', '--help', '--list-options', '--list-modules', '--completions', '--init', '--reinit', '--config', '--no-config', '--donut', '--json', '--format', '--timing', '--no-cache', '--refresh', '--cache-dir', '--no-color', '--plain', '--theme', '--list-themes', '--no-theme', '--modules', '--only', '--hide', '--ascii_distro', '--ascii_colors', '--custom_ascii_path', '--battery-display', '--disk-display', '--disk-subtitle', '--disk-path', '--layout', '--columns', '--memory-unit', '--packages', '--package-managers', '--uptime', '--os-age', '--distro-display', '--color-blocks', '--cpu-temp-unit', '--memory-percent', '--no-memory-percent', '--cpu-show-temp', '--no-cpu-show-temp', '--cpu-speed', '--no-cpu-speed', '--cpu-frequency', '--no-cpu-frequency', '--cpu-cores', '--no-cpu-cores', '--cpu-brand', '--no-cpu-brand', '--shell-path', '--no-shell-path', '--shell-version', '--no-shell-version', '--refresh-rate', '--no-refresh-rate', '--de-version', '--no-de-version', '--public-ip', '--no-public-ip', 'config', 'cache')
 
     $words = @($commandAst.CommandElements | ForEach-Object { $_.ToString() })
     $previous = ''

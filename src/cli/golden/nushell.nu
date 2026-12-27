@@ -39,6 +39,8 @@ module completions {
         --disk-display: string          # Disk output style (info, percentage, infobar, barinfo, bar)
         --disk-subtitle: string         # Disk subtitle (name, dir, none, mount)
         --disk-path: string             # Limit the disk module to specific mount points
+        --layout: string                # Layout mode (side-by-side, stacked, columns)
+        --columns: string               # Number of columns for --layout columns (0 = auto)
         --memory-unit: string           # Force memory unit (kib, mib, gib)
         --packages: string              # Package summary verbosity (off, on, tiny)
         --package-managers: string      # Package summary verbosity (off, on, tiny)

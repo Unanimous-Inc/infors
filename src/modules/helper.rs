@@ -269,6 +269,36 @@ pub fn handle_args<I: Iterator<Item = String>>(mut args: I) -> Result<CliOverrid
                 let val = expect_value(&mut args, "--disk-path")?;
                 overrides.set_string("disk_paths", val);
             }
+            "--layout" => {
+                let val = expect_value(&mut args, "--layout")?;
+                let normalized = val.trim().to_ascii_lowercase().replace('_', "-");
+                let canonical = match normalized.as_str() {
+                    "side-by-side" | "sidebyside" => "side-by-side",
+                    "stacked" | "stack" => "stacked",
+                    "columns" | "column" => "columns",
+                    _ => {
+                        println!(
+                            "❌ Invalid value for --layout: {val} (expected side-by-side, stacked or columns)"
+                        );
+                        println!("⚠️ use --help for more info");
+                        return Err(1);
+                    }
+                };
+                overrides.set_string("layout_mode", canonical.to_string());
+            }
+            "--columns" => {
+                let val = expect_value(&mut args, "--columns")?;
+                match val.trim().parse::<usize>() {
+                    Ok(columns) if columns <= 8 => {
+                        overrides.set_string("columns", columns.to_string());
+                    }
+                    _ => {
+                        println!("❌ Invalid value for --columns: {val} (expected 0-8)");
+                        println!("⚠️ use --help for more info");
+                        return Err(1);
+                    }
+                }
+            }
             "--memory-unit" => {
                 let val = expect_value(&mut args, "--memory-unit")?;
                 overrides.set_string("memory_unit", val);
@@ -361,6 +391,8 @@ const VALUE_FLAGS: &[&str] = &[
     "--disk-display",
     "--disk-subtitle",
     "--disk-path",
+    "--layout",
+    "--columns",
     "--memory-unit",
     "--packages",
     "--package-managers",

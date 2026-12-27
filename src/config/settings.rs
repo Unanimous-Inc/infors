@@ -33,6 +33,8 @@ pub struct Flags {
     pub disk_display: String, // Disk display format (see DiskDisplay enum)
     pub disk_subtitle: String, // Disk subtitle format (see DiskSubtitle enum)
     pub disk_paths: Vec<String>, // Mount points to report (empty = every real mount)
+    pub layout_mode: String,  // Layout mode ("side-by-side", "stacked", "columns")
+    pub columns: usize,       // Number of columns for the columns layout (0 = auto)
     pub memory_percent: bool, // Show memory usage as percentage (true/false)
     pub memory_unit: String,  // Memory unit ("kib", "mib", "gib")
     pub package_managers: String, // Package manager display (see PackageShorthand enum)
@@ -174,6 +176,8 @@ impl Default for Flags {
             disk_display: "info".into(),
             disk_subtitle: "dir".into(),
             disk_paths: Vec::new(),
+            layout_mode: "side-by-side".into(),
+            columns: 0,
             memory_percent: true,
             memory_unit: "mib".into(),
             package_managers: "tiny".into(),
@@ -190,7 +194,7 @@ impl Default for Flags {
 impl Flags {
     /// Checks enum-like string values and returns human-readable warnings.
     pub fn validate(&self) -> Vec<String> {
-        let checks: [(&str, &str, &[&str]); 8] = [
+        let checks: [(&str, &str, &[&str]); 9] = [
             (
                 "battery_display",
                 &self.battery_display,
@@ -205,6 +209,11 @@ impl Flags {
                 "disk_subtitle",
                 &self.disk_subtitle,
                 &["name", "dir", "none", "mount"],
+            ),
+            (
+                "layout_mode",
+                &self.layout_mode,
+                &["side-by-side", "stacked", "columns"],
             ),
             ("memory_unit", &self.memory_unit, &["kib", "mib", "gib"]),
             (

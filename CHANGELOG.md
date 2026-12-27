@@ -29,6 +29,9 @@ All notable changes to infors are documented here. The format follows
 - Structured output formats: `--format markdown`, `--format html` and `--format yaml` render the
   configured layout rows as a Markdown table, a self-contained HTML page or a YAML mapping.
   `--format json` matches `--json`, and `--format text` is the default terminal output.
+- Layout modes: `--layout side-by-side|stacked|columns` (or `flags.layout_mode`) chooses whether
+  the logo sits beside the info, above it, or whether the info is arranged in columns;
+  `--columns <n>` (or `flags.columns`, `0` = auto) sets the column count.
 - CI now has a Linux `nix` job that builds `flake.nix` with `nix build`, so the flake is checked on
   every push and pull request instead of drifting.
 

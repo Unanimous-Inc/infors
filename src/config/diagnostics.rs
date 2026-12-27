@@ -34,6 +34,8 @@ pub const FLAGS_KEYS: &[&str] = &[
     "disk_display",
     "disk_subtitle",
     "disk_paths",
+    "layout_mode",
+    "columns",
     "memory_percent",
     "memory_unit",
     "package_managers",
