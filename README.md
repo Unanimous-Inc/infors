@@ -24,7 +24,7 @@
 </table>
 
 infors prints the machine it is running on — distro and kernel, CPU and GPUs, memory, disks, shell,
-desktop, battery — next to an ASCII logo, in one screen of terminal output. It covers the ground
+desktop, battery — next to an ASCII or image logo, in one screen of terminal output. It covers the ground
 `fastfetch` and `neofetch` cover, as a single Rust binary rather than a shell script calling a dozen
 system tools.
 
@@ -242,7 +242,7 @@ Head over to the [issues](https://github.com/Unanimous-Inc/infors/issues)!
 - 🧩 Modular design — enable or disable components via config
 - 💾 Smart defaults but easily extendable
 - 📦 Detects installed packages, shell, GPU, DE/WM, and more
-- 🖼️ Custom ASCII art support and override via config
+- 🖼️ Custom ASCII art support and override via config, plus image logos through the kitty graphics and sixel protocols
 - 🎨 Supports theme-based color profiles (`ascii_colors=distro`, etc.)
 - 🎨 Nine bundled color themes plus your own `themes/*.jsonc` files via `--theme <name>` and `--list-themes` — labels, values, and the logo recolor together
 - 🔌 Single JSONC config: `~/.config/infors/config.jsonc`
@@ -508,7 +508,7 @@ Here is a compact example that shortens durations and hides temperature and refr
 
 ### logo section (optional)
 
-Use the `logo` object to point to custom ASCII art or adjust how the bundled ASCII art is padded. When `type` is `"file"` the `source` path behaves just like `custom_ascii_path`.
+Use the `logo` object to point to custom ASCII art, render an image logo, or adjust how the bundled ASCII art is padded. When `type` is `"file"` the `source` path behaves just like `custom_ascii_path`. When `type` is `"image"`, `source` is a PNG (8-bit, non-interlaced) or binary PPM (P6) image and `protocol` selects how it is drawn: `"auto"` detects kitty graphics and sixel terminals, `"kitty"` and `"sixel"` force a protocol, and `"ascii"` falls back to the text logo.
 
 ```jsonc
 {
@@ -519,6 +519,18 @@ Use the `logo` object to point to custom ASCII art or adjust how the bundled ASC
   }
 }
 ```
+
+```jsonc
+{
+  "logo": {
+    "type": "image",
+    "source": "~/.config/infors/logo.png",
+    "protocol": "auto"
+  }
+}
+```
+
+Image logos are also available per run with `--logo-image <path>` and `--logo-protocol <auto|kitty|sixel|ascii>`. Piped input still wins over both ASCII and image logos.
 
 ### modules array
 
@@ -601,6 +613,7 @@ Need a temporary tweak for screenshots or testing? infors now mirrors most `flag
 - `--modules cpu,memory,disk` composes a layout on the fly, `--list-modules` shows every valid name, and `--completions <shell>` prints completions for bash, zsh, fish, powershell, nushell or elvish.
 - `--disk-path /,/home` limits the disk module to specific mount points.
 - ASCII controls: `--ascii_distro <name>`, `--ascii_colors <list>`, `--custom_ascii_path <file>`, and `--color-blocks <glyph>`.
+- Image logos: `--logo-image <path>` renders a PNG or PPM logo through the kitty graphics or sixel protocol; `--logo-protocol <auto|kitty|sixel|ascii>` overrides detection.
 - Formatting knobs: `--battery-display`, `--disk-display`, `--disk-subtitle`, `--memory-unit`, `--packages`, `--uptime`, `--os-age`, `--distro-display`, `--cpu-temp-unit`.
 - Layout helpers: `--only cpu,memory,shell` renders just the listed modules; `--hide gpu` removes modules from the current layout; `--layout side-by-side|stacked|columns` picks the arrangement and `--columns <n>` sets the column count (`0` = auto).
 - Fun: `--donut` spins the ASCII logo as a 3D donut in your terminal (Ctrl+C to stop; a single frame is printed when output is piped).
