@@ -1298,3 +1298,51 @@ fn system_modules_report_load_processes_users_and_swap() {
         other => panic!("swap should be a string or null, got {other}"),
     }
 }
+
+#[test]
+fn desktop_extra_modules_are_listed_and_collected() {
+    let sandbox = Sandbox::new("desktop-extras");
+    let listing = sandbox.run(&["--list-modules"]);
+    assert_success(&listing);
+    let names = stdout(&listing);
+    for name in ["time", "sound", "wallpaper", "editor"] {
+        assert!(
+            names.lines().any(|line| line == name),
+            "--list-modules omits {name}"
+        );
+    }
+
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "time,sound,wallpaper,editor",
+        "--json",
+    ]);
+    assert_success(&output);
+    let value: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("stdout is JSON");
+    let extras = value["extras"].as_object().expect("extras object");
+    for name in ["time", "sound", "wallpaper", "editor"] {
+        assert!(extras.contains_key(name), "extras omits {name}");
+    }
+
+    let time = extras["time"].as_str().expect("time is a string");
+    assert_eq!(time.len(), 19, "time should be YYYY-MM-DD HH:MM:SS: {time}");
+    assert_eq!(&time[4..5], "-");
+    assert_eq!(&time[7..8], "-");
+    assert_eq!(&time[10..11], " ");
+    assert_eq!(&time[13..14], ":");
+    assert_eq!(&time[16..17], ":");
+    assert!(
+        extras["editor"].is_null(),
+        "editor should be unset in the sandbox"
+    );
+
+    let output = sandbox.run_with_env(
+        &["--no-config", "--no-cache", "--modules", "editor", "--json"],
+        &[("EDITOR", "nvim")],
+    );
+    assert_success(&output);
+    let value: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("stdout is JSON");
+    assert_eq!(value["extras"]["editor"], "nvim");
+}
