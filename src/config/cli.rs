@@ -196,9 +196,9 @@ pub fn run(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
             print_path(command, overrides);
             0
         }
-        Action::Init => init(command),
+        Action::Init => init(command, overrides),
         Action::Check => check(command, overrides),
-        Action::Edit => edit(command),
+        Action::Edit => edit(command, overrides),
         Action::Show => show(command, overrides),
         Action::Schema => {
             print!("{}", super::SCHEMA_JSON);
@@ -239,7 +239,8 @@ fn print_path(command: &ConfigCommand, overrides: &CliOverrides) {
     println!("{}", path.display());
 }
 
-fn init(command: &ConfigCommand) -> i32 {
+fn init(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
+    let json = wants_json(overrides);
     if command.config_path.is_some() {
         eprintln!("⚠️ `config init` always writes the default location; ignoring --config");
     }
@@ -247,16 +248,49 @@ fn init(command: &ConfigCommand) -> i32 {
 
     match super::write_default_config(command.force) {
         Ok(true) => {
-            println!("✔️ Wrote default config: {}", path.display());
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": true,
+                        "path": path.display().to_string(),
+                        "created": true,
+                    }))
+                );
+            } else {
+                println!("✔️ Wrote default config: {}", path.display());
+            }
             0
         }
         Ok(false) => {
-            println!("✔️ Config already exists: {}", path.display());
-            println!("   use `infors config init --force` to overwrite it with the defaults");
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": true,
+                        "path": path.display().to_string(),
+                        "created": false,
+                    }))
+                );
+            } else {
+                println!("✔️ Config already exists: {}", path.display());
+                println!("   use `infors config init --force` to overwrite it with the defaults");
+            }
             0
         }
         Err(err) => {
-            eprintln!("❌ Could not write {}: {err}", path.display());
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "error": format!("Could not write {}: {err}", path.display()),
+                    }))
+                );
+            } else {
+                eprintln!("❌ Could not write {}: {err}", path.display());
+            }
             1
         }
     }
@@ -386,33 +420,94 @@ fn check(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
     }
 }
 
-fn edit(command: &ConfigCommand) -> i32 {
+fn edit(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
+    let json = wants_json(overrides);
     let path = active_config_path(command.config_path.as_deref());
 
     let Some((program, extra_args)) = editor_command() else {
-        eprintln!("❌ No editor configured (set $VISUAL or $EDITOR).");
-        eprintln!("   Edit this file directly instead: {}", path.display());
+        if json {
+            print!(
+                "{}",
+                crate::formats::render_json(&serde_json::json!({
+                    "ok": false,
+                    "path": path.display().to_string(),
+                    "error": "No editor configured (set $VISUAL or $EDITOR).",
+                    "hint": format!("Edit this file directly instead: {}", path.display()),
+                }))
+            );
+        } else {
+            eprintln!("❌ No editor configured (set $VISUAL or $EDITOR).");
+            eprintln!("   Edit this file directly instead: {}", path.display());
+        }
         return 1;
     };
 
     if !path.exists()
         && let Err(err) = write_default_at(&path)
     {
-        eprintln!("❌ Could not create {}: {err}", path.display());
+        if json {
+            print!(
+                "{}",
+                crate::formats::render_json(&serde_json::json!({
+                    "ok": false,
+                    "path": path.display().to_string(),
+                    "error": format!("Could not create {}: {err}", path.display()),
+                }))
+            );
+        } else {
+            eprintln!("❌ Could not create {}: {err}", path.display());
+        }
         return 1;
     }
 
     let status = Command::new(&program).args(&extra_args).arg(&path).status();
 
     match status {
-        Ok(status) if status.success() => 0,
+        Ok(status) if status.success() => {
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": true,
+                        "path": path.display().to_string(),
+                        "editor": program.display().to_string(),
+                    }))
+                );
+            }
+            0
+        }
         Ok(status) => {
-            eprintln!("❌ {} exited with {status}", program.display());
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "editor": program.display().to_string(),
+                        "error": format!("{} exited with {status}", program.display()),
+                    }))
+                );
+            } else {
+                eprintln!("❌ {} exited with {status}", program.display());
+            }
             1
         }
         Err(err) => {
-            eprintln!("❌ Could not run {}: {err}", program.display());
-            eprintln!("   Edit this file directly instead: {}", path.display());
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "editor": program.display().to_string(),
+                        "error": format!("Could not run {}: {err}", program.display()),
+                        "hint": format!("Edit this file directly instead: {}", path.display()),
+                    }))
+                );
+            } else {
+                eprintln!("❌ Could not run {}: {err}", program.display());
+                eprintln!("   Edit this file directly instead: {}", path.display());
+            }
             1
         }
     }
