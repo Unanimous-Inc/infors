@@ -156,6 +156,8 @@ infors ships nine palettes and loads more from a themes directory:
 
 Each `*.jsonc` file there holds one palette with the same fields as the bundled themes — `title`, `label`, `value`, `accent`, `key`, `separator`, `error`, `warn`, and an `ascii` array of eight ANSI colors. The file name without `.jsonc` is the theme name unless the file sets `name`. `assets/example-theme.jsonc` is a commented example.
 
+`--theme auto` (or `"theme": "auto"`) derives a truecolor theme from the terminal palette using OSC 10/11/4 queries, falling back to `COLORFGBG` and then to `default` with a warning. `INFORS_TERMINAL_PALETTE` can supply a palette directly (`fg=#eeeeee;bg=#101010;4=#3366cc`).
+
 Precedence, highest first: `--no-theme`, `--theme <NAME>`, the config `theme` key, then `default`. A user file shadows a bundled theme with the same name. `--list-themes` marks every row `bundled` or `user`. An omitted color falls back to the default palette with one warning on stderr, and a file that is not UTF-8, is not valid JSONC, or has a wrongly typed field is reported with its file name, field and expected type, then skipped in favor of `default`; the run never aborts because of a theme file.
 
 ## SHELL COMPLETIONS
@@ -204,6 +206,8 @@ Note that the Linux build links `libX11` and `libXrandr`; both must be present t
 - **XDG_CONFIG_HOME**: Specifies the base directory for user-specific configuration files. Defaults to `~/.config` if not set.
 - **VISUAL**, **EDITOR**: Editor used by `infors config edit`; `VISUAL` takes precedence.
 - **INFORS_THEMES_DIR**: Directory scanned for user `*.jsonc` theme files. Defaults to `<config>/infors/themes` (`%APPDATA%\infors\themes` on Windows).
+- **INFORS_TERMINAL_PALETTE**: Palette used by `--theme auto` instead of querying the terminal (`fg=#rrggbb;bg=#rrggbb;0=#rrggbb;...`).
+- **COLORFGBG**: Fallback foreground/background indices for `--theme auto` when the terminal does not answer OSC queries.
 - **XDG_CACHE_HOME**: Base directory for the on-disk collector cache. Defaults to `~/.cache` if not set; the cache lives in its `infors` subdirectory. On Windows it is `%LOCALAPPDATA%\infors\cache`.
 
 ## FILE
