@@ -1,6 +1,8 @@
 use std::env;
 use std::process::Command;
+use std::time::Duration;
 
+use crate::modules::cmd;
 use crate::modules::enums::SongInfo;
 
 pub fn get_song() -> Option<SongInfo> {
@@ -47,7 +49,10 @@ pub fn get_song() -> Option<SongInfo> {
 }
 
 fn run(cmd: &[&str]) -> Option<String> {
-    let output = Command::new(cmd[0]).args(&cmd[1..]).output().ok()?;
+    let output = cmd::output(
+        Command::new(cmd[0]).args(&cmd[1..]),
+        Duration::from_millis(1000),
+    )?;
     if !output.status.success() {
         return None;
     }
@@ -74,7 +79,10 @@ fn detect_player() -> Option<String> {
         "clementine",
     ];
 
-    let output = Command::new("ps").args(["-eo", "comm="]).output().ok()?;
+    let output = cmd::output(
+        Command::new("ps").args(["-eo", "comm="]),
+        Duration::from_millis(800),
+    )?;
     let ps_output = String::from_utf8_lossy(&output.stdout);
 
     for player in players {
