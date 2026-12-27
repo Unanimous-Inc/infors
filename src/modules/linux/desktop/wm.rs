@@ -1,6 +1,9 @@
 use std::env;
 use std::fs;
 use std::process::Command;
+use std::time::Duration;
+
+use crate::modules::cmd;
 
 pub fn get_wm() -> Option<String> {
     // Prefer Wayland
@@ -33,11 +36,11 @@ pub fn get_wm() -> Option<String> {
 
 // Uses `ps -e` to scan processes for known WMs
 fn scan_proc(wm_names: &[&str]) -> Option<String> {
-    let output = Command::new("ps")
-        .args(["-eo", "comm="])
-        .output()
-        .ok()?
-        .stdout;
+    let output = cmd::output(
+        Command::new("ps").args(["-eo", "comm="]),
+        Duration::from_millis(800),
+    )?
+    .stdout;
     let ps_text = String::from_utf8_lossy(&output);
 
     for line in ps_text.lines() {
@@ -54,17 +57,17 @@ fn scan_proc(wm_names: &[&str]) -> Option<String> {
 
 // Uses xprop to query the active X11 WM (_NET_WM_NAME)
 fn get_wm_from_xprop() -> Option<String> {
-    let root = Command::new("xprop")
-        .args(["-root", "_NET_SUPPORTING_WM_CHECK"])
-        .output()
-        .ok()?;
+    let root = cmd::output(
+        Command::new("xprop").args(["-root", "_NET_SUPPORTING_WM_CHECK"]),
+        Duration::from_millis(800),
+    )?;
     let root_out = String::from_utf8_lossy(&root.stdout);
     let win_id = root_out.rsplit(' ').next()?.trim();
 
-    let wm = Command::new("xprop")
-        .args(["-id", win_id, "-notype", "_NET_WM_NAME"])
-        .output()
-        .ok()?;
+    let wm = cmd::output(
+        Command::new("xprop").args(["-id", win_id, "-notype", "_NET_WM_NAME"]),
+        Duration::from_millis(800),
+    )?;
     let name = String::from_utf8_lossy(&wm.stdout);
 
     name.split('=')
