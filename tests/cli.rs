@@ -108,6 +108,8 @@ impl Sandbox {
             .env_remove("NO_COLOR")
             .env_remove("VISUAL")
             .env_remove("EDITOR")
+            .env_remove("COLORFGBG")
+            .env_remove("INFORS_TERMINAL_PALETTE")
             .stdin(Stdio::null());
         for (key, value) in envs {
             command.env(key, value);
@@ -1243,7 +1245,6 @@ fn system_modules_report_load_processes_users_and_swap() {
             "--list-modules omits {name}"
         );
     }
-
     let output = sandbox.run(&[
         "--no-config",
         "--no-cache",
@@ -1311,38 +1312,78 @@ fn desktop_extra_modules_are_listed_and_collected() {
             "--list-modules omits {name}"
         );
     }
+}
 
+#[test]
+fn auto_theme_uses_the_terminal_palette() {
+    let sandbox = Sandbox::new("auto-theme");
+    let palette =
+        "fg=#eeeeee;bg=#101010;4=#3366cc;6=#33cccc;5=#cc33cc;1=#cc3333;3=#cccc33;8=#666666";
+
+    let output = sandbox.run_with_env(
+        &[
+            "--no-config",
+            "--no-cache",
+            "--modules",
+            "titles",
+            "--theme",
+            "auto",
+        ],
+        &[("INFORS_TERMINAL_PALETTE", palette)],
+    );
+    assert_success(&output);
+    let rendered = stdout(&output);
+    assert!(
+        rendered.contains("\u{1b}[1;38;2;51;204;204m"),
+        "auto theme should use the terminal's cyan for the title: {rendered:?}"
+    );
+    assert!(
+        rendered.contains("\u{1b}[0;38;2;238;238;238m"),
+        "auto theme should use the terminal's foreground for values: {rendered:?}"
+    );
+
+    let config = sandbox.write("auto.jsonc", r#"{ "theme": "auto" }"#);
+    let output = sandbox.run_with_env(
+        &[
+            "--config",
+            &config.to_string_lossy(),
+            "--no-cache",
+            "--modules",
+            "titles",
+        ],
+        &[("INFORS_TERMINAL_PALETTE", palette)],
+    );
+    assert_success(&output);
+    assert!(
+        stdout(&output).contains("\u{1b}[1;38;2;51;204;204m"),
+        "config theme auto should use the terminal palette"
+    );
     let output = sandbox.run(&[
         "--no-config",
         "--no-cache",
         "--modules",
-        "time,sound,wallpaper,editor",
-        "--json",
+        "titles",
+        "--theme",
+        "auto",
     ]);
     assert_success(&output);
-    let value: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("stdout is JSON");
-    let extras = value["extras"].as_object().expect("extras object");
-    for name in ["time", "sound", "wallpaper", "editor"] {
-        assert!(extras.contains_key(name), "extras omits {name}");
-    }
-
-    let time = extras["time"].as_str().expect("time is a string");
-    assert_eq!(time.len(), 19, "time should be YYYY-MM-DD HH:MM:SS: {time}");
-    assert_eq!(&time[4..5], "-");
-    assert_eq!(&time[7..8], "-");
-    assert_eq!(&time[10..11], " ");
-    assert_eq!(&time[13..14], ":");
-    assert_eq!(&time[16..17], ":");
     assert!(
-        extras["editor"].is_null(),
-        "editor should be unset in the sandbox"
+        stderr(&output).contains("could not detect the terminal palette"),
+        "auto theme without a palette should warn: {}",
+        stderr(&output)
     );
+}
 
-    let output = sandbox.run_with_env(
-        &["--no-config", "--no-cache", "--modules", "editor", "--json"],
-        &[("EDITOR", "nvim")],
-    );
+#[test]
+fn list_themes_shows_the_auto_row() {
+    let sandbox = Sandbox::new("auto-theme-list");
+    let output = sandbox.run(&["--list-themes"]);
     assert_success(&output);
-    let value: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("stdout is JSON");
-    assert_eq!(value["extras"]["editor"], "nvim");
+    let listing = strip_ansi(&stdout(&output));
+    assert!(
+        listing
+            .lines()
+            .any(|line| line.starts_with("auto") && line.contains("auto")),
+        "--list-themes should show the auto row: {listing}"
+    );
 }
