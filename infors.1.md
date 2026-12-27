@@ -169,7 +169,7 @@ Precedence, highest first: `--no-theme`, `--theme <NAME>`, the config `theme` ke
 - `elvish`: `infors --completions elvish >> ~/.config/elvish/rc.elv`
 
 ## INSTALLATION
-Besides the release packages and `cargo install`, the repository carries a Nix flake, a Dockerfile and the recipe for a fully static `x86_64-unknown-linux-musl` binary. The commands are maintained in one place, the README's "Other ways to install" section: <https://github.com/Unanimous-Inc/infors#other-ways-to-install>.
+Besides the release packages and `cargo install`, the repository carries a Nix flake, a Dockerfile, a `PKGBUILD` for Arch Linux, a Homebrew formula at `Formula/infors.rb`, a winget manifest template under `packaging/winget/`, and the recipe for a fully static `x86_64-unknown-linux-musl` binary. The AUR, Homebrew and winget packages are not published yet; `packaging/README.md` records the publishing checklist. The commands are maintained in one place, the README's "Other ways to install" section: <https://github.com/Unanimous-Inc/infors#other-ways-to-install>.
 
 Note that the Linux build links `libX11` and `libXrandr`; both must be present to link, and at runtime for the resolution module.
 

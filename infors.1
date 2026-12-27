@@ -246,6 +246,13 @@ Force memory units (\f[CR]kib\f[R], \f[CR]mib\f[R], \f[CR]gib\f[R]).
 Control package summaries (\f[CR]off\f[R], \f[CR]on\f[R],
 \f[CR]tiny\f[R]).
 .IP \[bu] 2
+\f[CR]\-\-public\-ip\f[R] / \f[CR]\-\-no\-public\-ip\f[R]
+.PD 0
+.P
+.PD
+Allow or forbid the \f[CR]public_ip\f[R] module to make an outbound
+HTTPS request (default: off).
+.IP \[bu] 2
 \f[CR]\-\-uptime <MODE>\f[R] / \f[CR]\-\-os\-age <MODE>\f[R]
 .PD 0
 .P
@@ -459,8 +466,12 @@ then \f[CR]source\f[R] that file from \f[CR]config.nu\f[R]
 \f[CR]infors \-\-completions elvish >> ~/.config/elvish/rc.elv\f[R]
 .SS INSTALLATION
 Besides the release packages and \f[CR]cargo install\f[R], the
-repository carries a Nix flake, a Dockerfile and the recipe for a fully
-static \f[CR]x86_64\-unknown\-linux\-musl\f[R] binary.
+repository carries a Nix flake, a Dockerfile, a \f[CR]PKGBUILD\f[R] for
+Arch Linux, a Homebrew formula at \f[CR]Formula/infors.rb\f[R], a winget
+manifest template under \f[CR]packaging/winget/\f[R], and the recipe for
+a fully static \f[CR]x86_64\-unknown\-linux\-musl\f[R] binary. The AUR,
+Homebrew and winget packages are not published yet;
+\f[CR]packaging/README.md\f[R] records the publishing checklist.
 The commands are maintained in one place, the README\[cq]s
 \[lq]Other ways to install\[rq] section:
 https://github.com/Unanimous-Inc/infors#other-ways-to-install.

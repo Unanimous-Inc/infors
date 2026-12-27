@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+# Template only: see packaging/winget/README.md.
+#
+# infors does not publish Windows binaries, and winget has no WSL installer
+# type, so this manifest cannot be submitted to microsoft/winget-pkgs while
+# that rule stands. The placeholder URL and hash below mark the shape a future
+# Windows asset would take; do not publish it as-is.
+PackageIdentifier: Unanimous.Infors
+PackageVersion: 2.1.0
+InstallerType: portable
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/Unanimous-Inc/infors/releases/download/v2.1.0/infors-2.1.0-windows-x86_64.exe
+    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+    Commands:
+      - infors
+ManifestType: installer
+ManifestVersion: 1.10.0
