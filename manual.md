@@ -279,7 +279,7 @@ Every key above can be overridden from the CLI for quick experiments—for examp
 
 ### logo section (optional)
 
-The `logo` object controls ASCII art. Use it to point to a file (`source`), specify how infors should select art (`type`), or adjust spacing (`padding`). Leave the section out entirely to keep automatic behavior.
+The `logo` object controls the logo. Use it to point to a file (`source`), specify how infors should select art (`type`), choose a graphics protocol for image logos (`protocol`), or adjust spacing (`padding`). Leave the section out entirely to keep automatic behavior.
 
 ```jsonc
 {
@@ -291,7 +291,7 @@ The `logo` object controls ASCII art. Use it to point to a file (`source`), spec
 }
 ```
 
-Use `type: "auto"` to keep built-in detection. `padding.top`, `.right`, and `.left` accept integers, letting you add leading blank lines, widen the gap between art and text, or nudge the art horizontally.
+Use `type: "auto"` to keep built-in detection. `type: "image"` treats `source` as a PNG (8-bit, non-interlaced) or binary PPM (P6) image; `protocol` accepts `auto`, `kitty`, `sixel` or `ascii` (the default is `auto`, which detects kitty graphics and sixel terminals and falls back to the text logo elsewhere). `padding.top`, `.right`, and `.left` accept integers, letting you add leading blank lines, widen the gap between art and text, or nudge the art horizontally.
 
 ### modules array
 
@@ -637,6 +637,8 @@ Combine with other tools:
   | `--ascii_distro <name>` | `--ascii_distro arch_small` | Force a specific ASCII logo. |
   | `--ascii_colors <list>` | `--ascii_colors 1,5,2,4` | Override palette with comma-separated color indices. |
   | `--custom_ascii_path <file>` | `--custom_ascii_path ~/.config/art.txt` | Load ASCII art from disk. |
+  | `--logo-image <path>` | `--logo-image ~/.config/logo.png` | Render a PNG or PPM image logo via kitty or sixel. |
+  | `--logo-protocol <mode>` | `--logo-protocol kitty` | Choose `auto`, `kitty`, `sixel` or `ascii`. |
   | `--color-blocks <glyph>` | `--color-blocks ███` | Change the glyph used for the color swatch. |
   | `--battery-display <mode>` | `--battery-display barinfo` | Swap between `off`, `bar`, `infobar`, and `barinfo`. |
   | `--disk-display <mode>` | `--disk-display percentage` | Choose disk representation (`info`, `percentage`, `infobar`, `barinfo`, `bar`). |
