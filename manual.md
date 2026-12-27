@@ -601,6 +601,9 @@ infors
 # Dump all available configuration keys (with inline docs)
 infors --list-options
 
+# The same reference as JSON for scripts
+infors --list-options --json
+
 # Pipe into a file for sharing
 infors > infors.txt
 ```
@@ -620,9 +623,9 @@ Combine with other tools:
   - `infors -r | --reinit` — Recreate configs from bundled defaults.
   - `infors --config <path>` — Load configuration from a custom JSONC file.
   - `infors --no-config` — Ignore files and boot with compiled-in defaults.
-  - `infors --list-options` — Print every config key with a short description.
+  - `infors --list-options` — Print every config key with its accepted values and a short description (`--json` prints the reference as JSON).
   - `infors --list-modules` — List every module name usable in the layout (`--json` prints `{"modules": [...]}`).
-  - `infors --json` — Print collected values as JSON and exit; also accepted by `config`, `cache`, `--list-themes` and `--list-modules`.
+  - `infors --json` — Print collected values as JSON and exit; also accepted by `config`, `cache`, `--list-themes`, `--list-modules` and `--list-options`.
   - `infors --format <format>` — Render the layout as `text`, `json`, `markdown`, `html` or `yaml`.
   - `infors --timing` — Print per-module wall time (and cache hits) to stderr.
   - `infors --no-cache` — Disable the on-disk cache for this run.
