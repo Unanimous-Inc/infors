@@ -77,6 +77,11 @@ pub static EXTRA_MODULES: &[ExtraModule] = &[
         collect: timezone,
     },
     ExtraModule {
+        name: "time",
+        label: "Time",
+        collect: time,
+    },
+    ExtraModule {
         name: "board",
         label: "Board",
         collect: board,
@@ -757,6 +762,58 @@ fn timezone() -> Option<String> {
                 None
             }
         })
+}
+
+/// Current local date and time.
+fn time() -> Option<String> {
+    let (year, month, day, hour, minute, second) = local_time_parts()?;
+    Some(format!(
+        "{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}"
+    ))
+}
+
+#[cfg(unix)]
+fn local_time_parts() -> Option<(i32, i32, i32, i32, i32, i32)> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_secs() as libc::time_t;
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: localtime_r writes into the provided tm and returns it or null.
+    let result = unsafe { libc::localtime_r(&now, &mut tm) };
+    if result.is_null() {
+        return None;
+    }
+    Some((
+        tm.tm_year + 1900,
+        tm.tm_mon + 1,
+        tm.tm_mday,
+        tm.tm_hour,
+        tm.tm_min,
+        tm.tm_sec,
+    ))
+}
+
+#[cfg(windows)]
+fn local_time_parts() -> Option<(i32, i32, i32, i32, i32, i32)> {
+    use winapi::um::minwinbase::SYSTEMTIME;
+    use winapi::um::sysinfoapi::GetLocalTime;
+
+    let mut time: SYSTEMTIME = unsafe { std::mem::zeroed() };
+    unsafe { GetLocalTime(&mut time) };
+    Some((
+        time.wYear as i32,
+        time.wMonth as i32,
+        time.wDay as i32,
+        time.wHour as i32,
+        time.wMinute as i32,
+        time.wSecond as i32,
+    ))
+}
+
+#[cfg(not(any(unix, windows)))]
+fn local_time_parts() -> Option<(i32, i32, i32, i32, i32, i32)> {
+    None
 }
 
 /// Motherboard vendor and model.
