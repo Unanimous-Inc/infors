@@ -118,7 +118,37 @@ fn main() {
 
     apply_layout_overrides(&mut layout, &overrides);
 
-    let logo_config = config.logo.clone().unwrap_or_default();
+    let mut logo_config = config.logo.clone().unwrap_or_default();
+    if let Some(path) = &overrides.logo_image {
+        logo_config.logo_type = Some("image".to_string());
+        logo_config.source = Some(path.clone());
+    }
+    if let Some(protocol) = &overrides.logo_protocol {
+        logo_config.protocol = Some(protocol.clone());
+    }
+    if let Some(protocol) = logo_config.protocol.as_deref() {
+        let normalized = protocol.trim().to_ascii_lowercase();
+        if !matches!(normalized.as_str(), "auto" | "kitty" | "sixel" | "ascii") {
+            eprintln!(
+                "❌ Invalid value for --logo-protocol: {protocol} (expected auto, kitty, sixel or ascii)"
+            );
+            std::process::exit(1);
+        }
+    }
+    let image_logo_path = if logo_config.logo_type.as_deref() == Some("image") {
+        let source = logo_config.source.as_deref().map(str::trim).unwrap_or("");
+        if source.is_empty() {
+            eprintln!("❌ logo.type is \"image\" but logo.source is empty");
+            std::process::exit(1);
+        }
+        if let Err(err) = std::fs::read(source) {
+            eprintln!("❌ Cannot read logo image {source}: {err}");
+            std::process::exit(1);
+        }
+        Some(source.to_string())
+    } else {
+        None
+    };
     let layout_mode = flags.layout_mode.clone();
     let columns = flags.columns;
     let cache_config = cache::CacheConfig::from_config(
@@ -194,6 +224,50 @@ fn main() {
     let plain = |text: String| {
         if no_color { ansi::strip(&text) } else { text }
     };
+
+    if pipe_input.trim().is_empty()
+        && let Some(path) = image_logo_path.as_deref()
+    {
+        let protocol = modules::image::resolve_protocol(
+            logo_config.protocol.as_deref().unwrap_or("auto"),
+            io::stdout().is_terminal(),
+        );
+        if protocol != modules::image::Protocol::Ascii {
+            let bytes = std::fs::read(path).unwrap_or_else(|err| {
+                eprintln!("❌ Cannot read logo image {path}: {err}");
+                std::process::exit(1);
+            });
+            let image = modules::image::decode_image(&bytes).unwrap_or_else(|err| {
+                eprintln!("❌ Cannot decode logo image {path}: {err}");
+                std::process::exit(1);
+            });
+            let (term_cols, term_rows) = modules::image::terminal_size();
+            let (cols, rows) = modules::image::cell_size(&image, term_cols, term_rows);
+            let (escape, cols, rows) = match protocol {
+                modules::image::Protocol::Kitty => {
+                    let sequence = modules::image::encode_kitty(&bytes, &image, cols, rows)
+                        .unwrap_or_else(|err| {
+                            eprintln!("❌ {err}");
+                            std::process::exit(1);
+                        });
+                    (sequence, cols, rows)
+                }
+                modules::image::Protocol::Sixel => {
+                    modules::image::encode_sixel_fit(&image, cols, rows)
+                }
+                modules::image::Protocol::Ascii => unreachable!(),
+            };
+            let info_lines: Vec<String> = plain(colorize_text(info_layout, &colors))
+                .lines()
+                .map(|line| line.to_string())
+                .collect();
+            print_image_and_info(&escape, cols, rows, &info_lines, &logo_config.padding);
+            if !no_color && resolved_theme.theme.palette.is_some() {
+                print!("[0m");
+            }
+            return;
+        }
+    }
 
     let logo = if pipe_input.trim().is_empty() {
         ascii
@@ -375,6 +449,40 @@ fn terminal_width() -> usize {
     }
 
     80
+}
+
+/// Prints an image logo and the info column beside it.
+///
+/// The cursor is saved before the image is emitted and restored afterwards, so
+/// the info lines can be printed to the right of the image cells. The cursor
+/// ends below the taller of the two columns.
+fn print_image_and_info(
+    image_escape: &str,
+    cols: usize,
+    rows: usize,
+    info_lines: &[String],
+    padding: &config::settings::LogoPadding,
+) {
+    for _ in 0..padding.top {
+        println!();
+    }
+
+    let indent = " ".repeat(padding.left);
+    let offset = cols + 4 + padding.right;
+    print!("\x1b7{image_escape}\x1b8");
+
+    if info_lines.is_empty() {
+        println!("\x1b[{rows}B");
+        return;
+    }
+
+    for line in info_lines {
+        println!("\x1b[{offset}C{indent}{line}");
+    }
+
+    if info_lines.len() < rows {
+        print!("\x1b[{}B", rows - info_lines.len());
+    }
 }
 
 pub(crate) fn apply_flag_overrides(

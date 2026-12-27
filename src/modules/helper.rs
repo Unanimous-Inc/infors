@@ -20,6 +20,8 @@ pub struct CliOverrides {
     pub cache_dir: Option<String>,
     pub timing: bool,
     pub format: Option<String>,
+    pub logo_image: Option<String>,
+    pub logo_protocol: Option<String>,
 }
 
 impl CliOverrides {
@@ -253,6 +255,14 @@ pub fn handle_args<I: Iterator<Item = String>>(mut args: I) -> Result<CliOverrid
                 let val = expect_value(&mut args, "--custom_ascii_path")?;
                 overrides.set_string("custom_ascii_path", val);
             }
+            "--logo-image" => {
+                let val = expect_value(&mut args, "--logo-image")?;
+                overrides.logo_image = Some(val);
+            }
+            "--logo-protocol" => {
+                let val = expect_value(&mut args, "--logo-protocol")?;
+                overrides.logo_protocol = Some(val);
+            }
             "--battery-display" => {
                 let val = expect_value(&mut args, "--battery-display")?;
                 overrides.set_string("battery_display", val);
@@ -387,6 +397,8 @@ const VALUE_FLAGS: &[&str] = &[
     "--ascii_distro",
     "--ascii_colors",
     "--custom_ascii_path",
+    "--logo-image",
+    "--logo-protocol",
     "--battery-display",
     "--disk-display",
     "--disk-subtitle",
@@ -500,6 +512,12 @@ fn merge_overrides(base: &mut CliOverrides, extra: CliOverrides) {
     }
     if extra.format.is_some() {
         base.format = extra.format;
+    }
+    if extra.logo_image.is_some() {
+        base.logo_image = extra.logo_image;
+    }
+    if extra.logo_protocol.is_some() {
+        base.logo_protocol = extra.logo_protocol;
     }
     base.no_color |= extra.no_color;
 }
