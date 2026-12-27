@@ -8,7 +8,7 @@
 use super::{
     active_config_path, diagnostics, diagnostics::CheckOutcome, settings, settings::Config,
 };
-use crate::modules::helper::CliOverrides;
+use crate::modules::helper::{CliOverrides, wants_json};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -438,11 +438,22 @@ fn split_command(value: &str) -> Vec<String> {
 }
 
 fn show(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
+    let json = wants_json(overrides);
     let (config, source) = match effective_config(command, overrides) {
         Ok(result) => result,
         Err(err) => {
-            eprintln!("❌ {err}");
-            eprintln!("   hint: run `infors config check` to locate the problem");
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "error": err,
+                    }))
+                );
+            } else {
+                eprintln!("❌ {err}");
+                eprintln!("   hint: run `infors config check` to locate the problem");
+            }
             return 1;
         }
     };
@@ -450,13 +461,27 @@ fn show(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
     let body = match serde_json::to_string_pretty(&config) {
         Ok(body) => body,
         Err(err) => {
-            eprintln!("❌ Could not render the configuration: {err}");
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "error": format!("Could not render the configuration: {err}"),
+                    }))
+                );
+            } else {
+                eprintln!("❌ Could not render the configuration: {err}");
+            }
             return 1;
         }
     };
 
-    println!("// Effective infors configuration: defaults <- {source} <- CLI flags");
-    println!("{body}");
+    if json {
+        println!("{body}");
+    } else {
+        println!("// Effective infors configuration: defaults <- {source} <- CLI flags");
+        println!("{body}");
+    }
     0
 }
 
