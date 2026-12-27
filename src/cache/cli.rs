@@ -171,8 +171,8 @@ pub fn run(command: &CacheCommand, overrides: &CliOverrides) -> i32 {
 
     match command.action {
         Action::Stats => stats(&config, &dir, overrides),
-        Action::Clear => clear(command, &config, &dir),
-        Action::Prune => prune(&config, &dir),
+        Action::Clear => clear(command, &config, &dir, overrides),
+        Action::Prune => prune(&config, &dir, overrides),
     }
 }
 
@@ -252,7 +252,13 @@ fn stats(config: &CacheConfig, dir: &Path, overrides: &CliOverrides) -> i32 {
     0
 }
 
-fn clear(command: &CacheCommand, config: &CacheConfig, dir: &Path) -> i32 {
+fn clear(
+    command: &CacheCommand,
+    config: &CacheConfig,
+    dir: &Path,
+    overrides: &CliOverrides,
+) -> i32 {
+    let json = wants_json(overrides);
     let now = unix_now();
     let scan = manage::scan(dir, &config.ttl_seconds, now);
 
@@ -261,15 +267,28 @@ fn clear(command: &CacheCommand, config: &CacheConfig, dir: &Path) -> i32 {
     let all = command.all || (command.collectors.is_empty() && command.yes);
 
     if command.collectors.is_empty() && !all {
-        println!("cache dir: {}", dir.display());
-        println!(
-            "would remove: {}, {}B",
-            manage::plural(scan.total_entries, "entry", "entries"),
-            scan.total_bytes
-        );
-        println!(
-            "❌ Nothing was deleted: pass --all (or --yes) to clear everything, or --collector <name> to pick a collector"
-        );
+        if json {
+            print!(
+                "{}",
+                crate::formats::render_json(&serde_json::json!({
+                    "dir": dir.display().to_string(),
+                    "deleted": false,
+                    "would_remove_entries": scan.total_entries,
+                    "would_remove_bytes": scan.total_bytes,
+                    "error": "Nothing was deleted: pass --all (or --yes) to clear everything, or --collector <name> to pick a collector",
+                }))
+            );
+        } else {
+            println!("cache dir: {}", dir.display());
+            println!(
+                "would remove: {}, {}B",
+                manage::plural(scan.total_entries, "entry", "entries"),
+                scan.total_bytes
+            );
+            println!(
+                "❌ Nothing was deleted: pass --all (or --yes) to clear everything, or --collector <name> to pick a collector"
+            );
+        }
         return 1;
     }
 
@@ -277,15 +296,27 @@ fn clear(command: &CacheCommand, config: &CacheConfig, dir: &Path) -> i32 {
         for name in &command.collectors {
             let on_disk = scan.entries.iter().any(|entry| &entry.collector == name);
             if !on_disk && default_ttl_seconds(name).is_none() {
-                println!("❌ Unknown collector `{name}`");
-                println!(
-                    "   cached collectors: {}",
-                    CACHEABLE
-                        .iter()
-                        .map(|(name, _)| *name)
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                );
+                if json {
+                    print!(
+                        "{}",
+                        crate::formats::render_json(&serde_json::json!({
+                            "dir": dir.display().to_string(),
+                            "deleted": false,
+                            "error": format!("Unknown collector `{name}`"),
+                            "cached_collectors": CACHEABLE.iter().map(|(name, _)| *name).collect::<Vec<_>>(),
+                        }))
+                    );
+                } else {
+                    println!("❌ Unknown collector `{name}`");
+                    println!(
+                        "   cached collectors: {}",
+                        CACHEABLE
+                            .iter()
+                            .map(|(name, _)| *name)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    );
+                }
                 return 1;
             }
         }
@@ -297,6 +328,22 @@ fn clear(command: &CacheCommand, config: &CacheConfig, dir: &Path) -> i32 {
         Some(command.collectors.as_slice())
     };
     let report = manage::clear(dir, targets, &config.ttl_seconds, now);
+
+    if json {
+        print!(
+            "{}",
+            crate::formats::render_json(&serde_json::json!({
+                "dir": dir.display().to_string(),
+                "deleted": true,
+                "removed": report.removed,
+                "removed_bytes": report.removed_bytes,
+                "collectors": report.collectors,
+                "failed": report.failed,
+                "dir_missing": report.dir_missing,
+            }))
+        );
+        return if report.failed > 0 { 1 } else { 0 };
+    }
 
     println!("cache dir: {}", dir.display());
     if report.dir_missing {
@@ -324,8 +371,30 @@ fn clear(command: &CacheCommand, config: &CacheConfig, dir: &Path) -> i32 {
     0
 }
 
-fn prune(config: &CacheConfig, dir: &Path) -> i32 {
+fn prune(config: &CacheConfig, dir: &Path, overrides: &CliOverrides) -> i32 {
     let report = manage::prune(dir, &config.ttl_seconds, unix_now());
+
+    if wants_json(overrides) {
+        let removed_by_state: serde_json::Map<String, serde_json::Value> = report
+            .removed_by_state
+            .iter()
+            .map(|(state, count)| (state.label().to_string(), serde_json::json!(count)))
+            .collect();
+        print!(
+            "{}",
+            crate::formats::render_json(&serde_json::json!({
+                "dir": dir.display().to_string(),
+                "dir_missing": report.dir_missing,
+                "removed": report.removed,
+                "removed_bytes": report.removed_bytes,
+                "kept": report.kept,
+                "kept_bytes": report.kept_bytes,
+                "failed": report.failed,
+                "removed_by_state": removed_by_state,
+            }))
+        );
+        return if report.failed > 0 { 1 } else { 0 };
+    }
 
     if report.dir_missing {
         println!("cache dir: {} (missing)", dir.display());
