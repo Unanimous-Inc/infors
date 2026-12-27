@@ -28,32 +28,32 @@ pub const ACTIONS: &[ActionInfo] = &[
     ActionInfo {
         name: "path",
         summary: "Print the active config path",
-        options: &["--shell"],
+        options: &["--shell", "--json"],
     },
     ActionInfo {
         name: "init",
         summary: "Write the default config if missing",
-        options: &["--force"],
+        options: &["--force", "--json"],
     },
     ActionInfo {
         name: "check",
         summary: "Validate the config and report errors",
-        options: &[],
+        options: &["--json"],
     },
     ActionInfo {
         name: "edit",
         summary: "Open the config in $VISUAL/$EDITOR",
-        options: &[],
+        options: &["--json"],
     },
     ActionInfo {
         name: "show",
         summary: "Print the effective merged config",
-        options: &[],
+        options: &["--json"],
     },
     ActionInfo {
         name: "schema",
         summary: "Print the bundled JSON Schema",
-        options: &[],
+        options: &["--json"],
     },
 ];
 

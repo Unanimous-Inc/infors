@@ -13,7 +13,7 @@ Register-ArgumentCompleter -Native -CommandName 'infors' -ScriptBlock {
         '--config' = 'Load configuration from a custom file'
         '--no-config' = 'Ignore config files and use built-in defaults'
         '--donut' = 'Spin the ASCII logo as a 3D donut (Ctrl+C to exit)'
-        '--json' = 'Print collected system info as JSON and exit'
+        '--json' = 'Print system info or command results as JSON and exit'
         '--format' = 'Output format (text, json, markdown, html, yaml)'
         '--timing' = 'Print per-module wall time to stderr'
         '--no-cache' = 'Disable the on-disk cache for this run'
@@ -64,13 +64,13 @@ Register-ArgumentCompleter -Native -CommandName 'infors' -ScriptBlock {
         '--yes' = 'Delete everything without a target'
     }
 
-    $moduleNames = @('titles', 'os', 'distro', 'model', 'kernel', 'os_age', 'uptime', 'packages', 'shell', 'wm', 'de', 'cpu', 'gpu', 'memory', 'disk', 'resolution', 'theme', 'battery', 'song', 'colors', 'swap', 'icons', 'cursor', 'wm_theme', 'local_ip', 'wifi', 'vpn', 'public_ip', 'terminal', 'locale', 'timezone', 'time', 'board', 'bios', 'boot_mode', 'virtualization', 'gpu_driver', 'battery_time', 'dark_mode', 'load', 'users', 'init', 'display_server', 'wsl', 'font', 'sound', 'wallpaper', 'editor')
+    $moduleNames = @('titles', 'os', 'distro', 'model', 'kernel', 'os_age', 'uptime', 'packages', 'shell', 'wm', 'de', 'cpu', 'gpu', 'memory', 'disk', 'resolution', 'theme', 'battery', 'song', 'colors', 'swap', 'icons', 'cursor', 'wm_theme', 'local_ip', 'wifi', 'vpn', 'public_ip', 'terminal', 'locale', 'timezone', 'time', 'board', 'bios', 'boot_mode', 'virtualization', 'gpu_driver', 'battery_time', 'dark_mode', 'load', 'processes', 'users', 'init', 'display_server', 'wsl', 'font', 'sound', 'wallpaper', 'editor')
     $themeNames = @('default', 'catppuccin-mocha', 'catppuccin-latte', 'gruvbox-dark', 'nord', 'tokyo-night', 'dracula', 'solarized-dark', 'monochrome')
     $shellNames = @('bash', 'zsh', 'fish', 'powershell', 'nushell', 'elvish')
     $configActions = @('path', 'init', 'check', 'edit', 'show', 'schema')
-    $configOptions = @('--config', '--no-config', '--shell', '--force')
+    $configOptions = @('--config', '--no-config', '--shell', '--force', '--json')
     $cacheActions = @('stats', 'clear', 'prune')
-    $cacheOptions = @('--config', '--no-config', '--cache-dir', '--collector', '--all', '--yes')
+    $cacheOptions = @('--config', '--no-config', '--cache-dir', '--collector', '--all', '--yes', '--json')
     $rootCandidates = @('--version', '--help', '--list-options', '--list-modules', '--completions', '--init', '--reinit', '--config', '--no-config', '--donut', '--json', '--format', '--timing', '--no-cache', '--refresh', '--cache-dir', '--no-color', '--plain', '--theme', '--list-themes', '--no-theme', '--modules', '--only', '--hide', '--ascii_distro', '--ascii_colors', '--custom_ascii_path', '--logo-image', '--logo-protocol', '--battery-display', '--disk-display', '--disk-subtitle', '--disk-path', '--layout', '--columns', '--memory-unit', '--packages', '--package-managers', '--uptime', '--os-age', '--distro-display', '--color-blocks', '--cpu-temp-unit', '--memory-percent', '--no-memory-percent', '--cpu-show-temp', '--no-cpu-show-temp', '--cpu-speed', '--no-cpu-speed', '--cpu-frequency', '--no-cpu-frequency', '--cpu-cores', '--no-cpu-cores', '--cpu-brand', '--no-cpu-brand', '--shell-path', '--no-shell-path', '--shell-version', '--no-shell-version', '--refresh-rate', '--no-refresh-rate', '--de-version', '--no-de-version', '--public-ip', '--no-public-ip', 'config', 'cache')
 
     $words = @($commandAst.CommandElements | ForEach-Object { $_.ToString() })

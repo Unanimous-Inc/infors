@@ -3,7 +3,7 @@ module completions {
     def "nu-complete infors commands" [] { [ 'config' 'cache' ] }
     def "nu-complete infors actions" [] { [ 'path' 'init' 'check' 'edit' 'show' 'schema' ] }
     def "nu-complete infors cache-actions" [] { [ 'stats' 'clear' 'prune' ] }
-    def "nu-complete infors modules" [] { [ 'titles' 'os' 'distro' 'model' 'kernel' 'os_age' 'uptime' 'packages' 'shell' 'wm' 'de' 'cpu' 'gpu' 'memory' 'disk' 'resolution' 'theme' 'battery' 'song' 'colors' 'swap' 'icons' 'cursor' 'wm_theme' 'local_ip' 'wifi' 'vpn' 'public_ip' 'terminal' 'locale' 'timezone' 'time' 'board' 'bios' 'boot_mode' 'virtualization' 'gpu_driver' 'battery_time' 'dark_mode' 'load' 'users' 'init' 'display_server' 'wsl' 'font' 'sound' 'wallpaper' 'editor' ] }
+    def "nu-complete infors modules" [] { [ 'titles' 'os' 'distro' 'model' 'kernel' 'os_age' 'uptime' 'packages' 'shell' 'wm' 'de' 'cpu' 'gpu' 'memory' 'disk' 'resolution' 'theme' 'battery' 'song' 'colors' 'swap' 'icons' 'cursor' 'wm_theme' 'local_ip' 'wifi' 'vpn' 'public_ip' 'terminal' 'locale' 'timezone' 'time' 'board' 'bios' 'boot_mode' 'virtualization' 'gpu_driver' 'battery_time' 'dark_mode' 'load' 'processes' 'users' 'init' 'display_server' 'wsl' 'font' 'sound' 'wallpaper' 'editor' ] }
     def "nu-complete infors themes" [] { [ 'default' 'catppuccin-mocha' 'catppuccin-latte' 'gruvbox-dark' 'nord' 'tokyo-night' 'dracula' 'solarized-dark' 'monochrome' ] }
     def "nu-complete infors shells" [] { [ 'bash' 'zsh' 'fish' 'powershell' 'nushell' 'elvish' ] }
 
@@ -18,7 +18,7 @@ module completions {
         --config: string                # Load configuration from a custom file
         --no-config                     # Ignore config files and use built-in defaults
         --donut                         # Spin the ASCII logo as a 3D donut (Ctrl+C to exit)
-        --json                          # Print collected system info as JSON and exit
+        --json                          # Print system info or command results as JSON and exit
         --format: string                # Output format (text, json, markdown, html, yaml)
         --timing                        # Print per-module wall time to stderr
         --no-cache                      # Disable the on-disk cache for this run
@@ -86,32 +86,38 @@ module completions {
         --config: string                # Load configuration from a custom file
         --no-config                     # Ignore config files and use built-in defaults
         --shell                         # Print an export line
+        --json                          # Print system info or command results as JSON and exit
     ]
 
     export extern "infors config init" [
         --config: string                # Load configuration from a custom file
         --no-config                     # Ignore config files and use built-in defaults
         --force(-f)                     # Overwrite existing config
+        --json                          # Print system info or command results as JSON and exit
     ]
 
     export extern "infors config check" [
         --config: string                # Load configuration from a custom file
         --no-config                     # Ignore config files and use built-in defaults
+        --json                          # Print system info or command results as JSON and exit
     ]
 
     export extern "infors config edit" [
         --config: string                # Load configuration from a custom file
         --no-config                     # Ignore config files and use built-in defaults
+        --json                          # Print system info or command results as JSON and exit
     ]
 
     export extern "infors config show" [
         --config: string                # Load configuration from a custom file
         --no-config                     # Ignore config files and use built-in defaults
+        --json                          # Print system info or command results as JSON and exit
     ]
 
     export extern "infors config schema" [
         --config: string                # Load configuration from a custom file
         --no-config                     # Ignore config files and use built-in defaults
+        --json                          # Print system info or command results as JSON and exit
     ]
 
     export extern "infors cache" [
@@ -125,6 +131,7 @@ module completions {
         --config: string                # Load configuration from a custom file
         --no-config                     # Ignore config files and use built-in defaults
         --cache-dir: string             # Override the cache directory
+        --json                          # Print system info or command results as JSON and exit
     ]
 
     export extern "infors cache clear" [
@@ -134,12 +141,14 @@ module completions {
         --collector: string             # Delete this collector's entry (repeatable)
         --all                           # Delete every cached entry
         --yes(-y)                       # Delete everything without a target
+        --json                          # Print system info or command results as JSON and exit
     ]
 
     export extern "infors cache prune" [
         --config: string                # Load configuration from a custom file
         --no-config                     # Ignore config files and use built-in defaults
         --cache-dir: string             # Override the cache directory
+        --json                          # Print system info or command results as JSON and exit
     ]
 }
 export use completions *

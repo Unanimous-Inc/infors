@@ -142,7 +142,10 @@ pub const OPTIONS: &[CliOption] = &[
         "--donut",
         "Spin the ASCII logo as a 3D donut (Ctrl+C to exit)",
     ),
-    opt("--json", "Print collected system info as JSON and exit"),
+    opt(
+        "--json",
+        "Print system info or command results as JSON and exit",
+    ),
     valued(
         "--format",
         "<format>",

@@ -22,17 +22,17 @@ pub const ACTIONS: &[ActionInfo] = &[
     ActionInfo {
         name: "stats",
         summary: "Report what is cached, its size, age, TTL and state",
-        options: &[],
+        options: &["--json"],
     },
     ActionInfo {
         name: "clear",
         summary: "Delete cached entries",
-        options: &["--collector", "--all", "--yes"],
+        options: &["--collector", "--all", "--yes", "--json"],
     },
     ActionInfo {
         name: "prune",
         summary: "Remove expired, corrupt and older-schema entries",
-        options: &[],
+        options: &["--json"],
     },
 ];
 
