@@ -19,6 +19,7 @@ pub struct CliOverrides {
     pub refresh: bool,
     pub cache_dir: Option<String>,
     pub timing: bool,
+    pub format: Option<String>,
 }
 
 impl CliOverrides {
@@ -178,6 +179,22 @@ pub fn handle_args<I: Iterator<Item = String>>(mut args: I) -> Result<CliOverrid
             "--json" => {
                 overrides.json = true;
             }
+            "--format" => {
+                let val = expect_value(&mut args, "--format")?;
+                let normalized = val.trim().to_ascii_lowercase();
+                match normalized.as_str() {
+                    "text" | "json" | "markdown" | "md" | "html" | "yaml" | "yml" => {
+                        overrides.format = Some(normalized);
+                    }
+                    _ => {
+                        println!(
+                            "❌ Invalid value for --format: {val} (expected text, json, markdown, html or yaml)"
+                        );
+                        println!("⚠️ use --help for more info");
+                        return Err(1);
+                    }
+                }
+            }
             "--timing" => {
                 overrides.timing = true;
             }
@@ -331,6 +348,7 @@ pub fn handle_args<I: Iterator<Item = String>>(mut args: I) -> Result<CliOverrid
 /// Flags that consume the following argument as their value.
 const VALUE_FLAGS: &[&str] = &[
     "--completions",
+    "--format",
     "--theme",
     "--config",
     "--modules",
@@ -447,6 +465,9 @@ fn merge_overrides(base: &mut CliOverrides, extra: CliOverrides) {
     base.timing |= extra.timing;
     if extra.cache_dir.is_some() {
         base.cache_dir = extra.cache_dir;
+    }
+    if extra.format.is_some() {
+        base.format = extra.format;
     }
     base.no_color |= extra.no_color;
 }
