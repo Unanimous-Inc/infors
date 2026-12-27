@@ -1451,6 +1451,34 @@ mod tests {
     }
 
     #[test]
+    fn parses_sound_and_wallpaper_outputs() {
+        assert_eq!(
+            parse_pactl_info("Server Name: PulseAudio (on PipeWire 1.0.0)\nServer Version: 1.0"),
+            Some("PulseAudio (on PipeWire 1.0.0)".to_string())
+        );
+        assert_eq!(
+            parse_asound_cards(" 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n"),
+            Some("HDA-Intel - HDA Intel PCH".to_string())
+        );
+        assert_eq!(parse_asound_cards("--- no soundcards ---\n"), None);
+        assert_eq!(
+            parse_wallpaper_uri("file:///home/me/My%20Wall.png"),
+            Some("/home/me/My Wall.png".to_string())
+        );
+        assert_eq!(parse_wallpaper_uri("'none'"), None);
+        assert_eq!(
+            parse_reg_wallpaper("    WallPaper    REG_SZ    C:\\Users\\me\\wall.jpg\n"),
+            Some("C:\\Users\\me\\wall.jpg".to_string())
+        );
+        assert_eq!(
+            editor_from(Some("nvim"), Some("vim")),
+            Some("nvim".to_string())
+        );
+        assert_eq!(editor_from(None, Some("vim")), Some("vim".to_string()));
+        assert_eq!(editor_from(Some("  "), None), None);
+    }
+
+    #[test]
     fn formats_human_sizes() {
         assert_eq!(human_size(512), "512 B");
         assert_eq!(human_size(1024), "1.0 KiB");
