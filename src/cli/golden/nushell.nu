@@ -10,7 +10,7 @@ module completions {
     export extern infors [
         --version(-V)                   # Print version information and exit
         --help(-h)                      # Show this help message and exit
-        --list-options(-l)              # Show all available config options and values
+        --list-options(-l)              # Show every config option and its accepted values
         --list-modules                  # List every module name accepted in the layout
         --completions: string@"nu-complete infors shells" # Print shell completions (bash, zsh, fish, powershell, nushell, elvish)
         --init(-i)                      # Create the default config file in ~/.config/infors/
