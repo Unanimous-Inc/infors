@@ -718,6 +718,8 @@ own colors. Apply one for a single run with `--theme <name>`, or persistently wi
 }
 ```
 
+`--theme auto` (or `"theme": "auto"`) derives a truecolor theme from the terminal palette using OSC 10/11/4 queries, falling back to `COLORFGBG` and then to `default` with a warning. `INFORS_TERMINAL_PALETTE` can supply a palette directly (`fg=#eeeeee;bg=#101010;4=#3366cc`).
+
 Resolution order, highest first: `--no-theme`, `--theme`, the config `theme` key, then `default`.
 Unknown names on the command line exit with status `1` and a list of valid names (plus a
 "did you mean" hint when the spelling is close); an unknown value in the config only warns and

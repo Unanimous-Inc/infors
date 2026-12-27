@@ -10,7 +10,7 @@
     },
     "theme": {
       "type": "string",
-      "description": "Color theme applied to labels, values, separators and the ASCII palette. Bundled names are completed below; a *.jsonc file in <config>/infors/themes adds a theme too and shadows a bundled one of the same name. Overridden by --theme; --no-theme forces \"default\".",
+      "description": "Color theme applied to labels, values, separators and the ASCII palette. Bundled names are completed below; \"auto\" derives a theme from the terminal palette; a *.jsonc file in <config>/infors/themes adds a theme too and shadows a bundled one of the same name. Overridden by --theme; --no-theme forces \"default\".",
       "anyOf": [
         {
           "enum": [

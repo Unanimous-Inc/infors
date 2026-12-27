@@ -23,6 +23,9 @@ All notable changes to infors are documented here. The format follows
   `load`, `users` and `swap` system modules.
 - New extra modules: `time` (local date and time), `sound` (audio server or sound card),
   `wallpaper` (current desktop wallpaper path) and `editor` (`$VISUAL` / `$EDITOR`).
+- `--theme auto` (and `"theme": "auto"`) derives a truecolor theme from the terminal palette by
+  querying OSC 10/11/4, falling back to `COLORFGBG` and then to `default` with a warning.
+  `INFORS_TERMINAL_PALETTE` supplies a palette directly for scripts and non-queryable terminals.
 - CI now has a Linux `nix` job that builds `flake.nix` with `nix build`, so the flake is checked on
   every push and pull request instead of drifting.
 

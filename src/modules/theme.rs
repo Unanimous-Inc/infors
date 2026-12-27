@@ -25,6 +25,9 @@ use super::utils::{DEFAULT_ANSI_ALL_COLORS, color_palette};
 /// Name of the built-in theme that reproduces the historical output.
 pub const DEFAULT_THEME_NAME: &str = "default";
 
+/// Name of the pseudo-theme that derives its palette from the terminal.
+pub const AUTO_THEME_NAME: &str = "auto";
+
 /// ANSI codes for the semantic roles a theme controls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Palette {
@@ -259,6 +262,13 @@ pub static THEMES: &[Theme] = &[
 ];
 
 /// Palette fields a user theme file may set, in [`Palette`] order.
+/// Row shown by `--list-themes` for the terminal-derived theme.
+static AUTO_THEME: Theme = Theme {
+    name: AUTO_THEME_NAME,
+    description: "auto-detected from the terminal palette",
+    palette: None,
+};
+
 const ROLE_FIELDS: [&str; 8] = [
     "title",
     "label",
@@ -692,16 +702,17 @@ pub fn lookup(name: &str) -> Option<&'static Theme> {
 
 /// Every bundled and user theme name, with user-only names appended.
 fn all_names(user: &UserThemes) -> Vec<&'static str> {
-    let mut names = names();
+    let mut all = vec![AUTO_THEME_NAME];
+    all.extend(names());
     for theme in user.themes() {
         if !THEMES
             .iter()
             .any(|bundled| bundled.name.eq_ignore_ascii_case(theme.name))
         {
-            names.push(theme.name);
+            all.push(theme.name);
         }
     }
-    names
+    all
 }
 
 /// Finds the closest theme name, bundled or user, for "did you mean" hints.
@@ -771,6 +782,9 @@ pub fn resolve(
     }
 
     if let Some(name) = cli.map(str::trim).filter(|value| !value.is_empty()) {
+        if name.eq_ignore_ascii_case(AUTO_THEME_NAME) {
+            return Ok(resolve_auto());
+        }
         if let Some(theme) = user.find(name) {
             return Ok(ResolvedTheme {
                 theme,
@@ -793,6 +807,9 @@ pub fn resolve(
     }
 
     if let Some(name) = config.map(str::trim).filter(|value| !value.is_empty()) {
+        if name.eq_ignore_ascii_case(AUTO_THEME_NAME) {
+            return Ok(resolve_auto());
+        }
         if let Some(theme) = user.find(name) {
             return Ok(ResolvedTheme {
                 theme,
@@ -828,6 +845,397 @@ pub fn resolve(
         theme: builtin,
         warnings: Vec::new(),
     })
+}
+
+fn resolve_auto() -> ResolvedTheme {
+    let builtin = lookup(DEFAULT_THEME_NAME).expect("bundled default theme must exist");
+    match detect_terminal_palette() {
+        Some(palette) => ResolvedTheme {
+            theme: build_auto_theme(&palette),
+            warnings: Vec::new(),
+        },
+        None => ResolvedTheme {
+            theme: builtin,
+            warnings: vec![format!(
+                "Theme \"{AUTO_THEME_NAME}\": could not detect the terminal palette; using \"{DEFAULT_THEME_NAME}\""
+            )],
+        },
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct TerminalPalette {
+    foreground: [u8; 3],
+    background: [u8; 3],
+    colors: [[u8; 3]; 16],
+}
+
+const XTERM_DARK: [[u8; 3]; 16] = [
+    [0, 0, 0],
+    [205, 0, 0],
+    [0, 205, 0],
+    [205, 205, 0],
+    [0, 0, 238],
+    [205, 0, 205],
+    [0, 205, 205],
+    [229, 229, 229],
+    [127, 127, 127],
+    [255, 0, 0],
+    [0, 255, 0],
+    [255, 255, 0],
+    [92, 92, 255],
+    [255, 0, 255],
+    [0, 255, 255],
+    [255, 255, 255],
+];
+
+const XTERM_LIGHT: [[u8; 3]; 16] = [
+    [0, 0, 0],
+    [205, 0, 0],
+    [0, 135, 0],
+    [135, 135, 0],
+    [0, 0, 205],
+    [135, 0, 135],
+    [0, 135, 135],
+    [192, 192, 192],
+    [127, 127, 127],
+    [255, 0, 0],
+    [0, 255, 0],
+    [255, 255, 0],
+    [92, 92, 255],
+    [255, 0, 255],
+    [0, 255, 255],
+    [255, 255, 255],
+];
+
+fn detect_terminal_palette() -> Option<TerminalPalette> {
+    if let Ok(spec) = std::env::var("INFORS_TERMINAL_PALETTE")
+        && let Some(palette) = parse_palette_spec(&spec)
+    {
+        return Some(palette);
+    }
+
+    #[cfg(unix)]
+    {
+        use std::io::IsTerminal;
+        if std::io::stdout().is_terminal()
+            && std::io::stdin().is_terminal()
+            && let Some(palette) = query_terminal_palette()
+        {
+            return Some(palette);
+        }
+    }
+
+    if let Ok(value) = std::env::var("COLORFGBG")
+        && let Some(palette) = palette_from_colorfgbg(&value)
+    {
+        return Some(palette);
+    }
+
+    None
+}
+
+fn parse_palette_spec(spec: &str) -> Option<TerminalPalette> {
+    let mut foreground = None;
+    let mut background = None;
+    let mut colors: [Option<[u8; 3]>; 16] = [None; 16];
+    let mut any = false;
+
+    for entry in spec.split([';', ',']) {
+        let entry = entry.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        let Some((key, value)) = entry.split_once('=') else {
+            continue;
+        };
+        let Some(color) = parse_color(value.trim()) else {
+            continue;
+        };
+        match key.trim().to_ascii_lowercase().as_str() {
+            "fg" | "foreground" => {
+                foreground = Some(color);
+                any = true;
+            }
+            "bg" | "background" => {
+                background = Some(color);
+                any = true;
+            }
+            other => {
+                if let Ok(index) = other.parse::<usize>()
+                    && index < 16
+                {
+                    colors[index] = Some(color);
+                    any = true;
+                }
+            }
+        }
+    }
+
+    if !any {
+        return None;
+    }
+    Some(finish_palette(foreground, background, colors))
+}
+
+fn finish_palette(
+    foreground: Option<[u8; 3]>,
+    background: Option<[u8; 3]>,
+    colors: [Option<[u8; 3]>; 16],
+) -> TerminalPalette {
+    let background = background.unwrap_or_else(|| colors[0].unwrap_or([0, 0, 0]));
+    let base = if luminance(background) > 128 {
+        XTERM_LIGHT
+    } else {
+        XTERM_DARK
+    };
+    let colors = std::array::from_fn(|index| colors[index].unwrap_or(base[index]));
+    let foreground = foreground.unwrap_or(colors[7]);
+    TerminalPalette {
+        foreground,
+        background,
+        colors,
+    }
+}
+
+fn palette_from_colorfgbg(value: &str) -> Option<TerminalPalette> {
+    let mut parts = value.split(';');
+    let foreground: usize = parts.next()?.trim().parse().ok()?;
+    let background: usize = parts.next()?.trim().parse().ok()?;
+    if foreground >= 16 || background >= 16 {
+        return None;
+    }
+    let colors = if background == 7 || background == 15 {
+        XTERM_LIGHT
+    } else {
+        XTERM_DARK
+    };
+    Some(TerminalPalette {
+        foreground: colors[foreground],
+        background: colors[background],
+        colors,
+    })
+}
+
+fn parse_color(value: &str) -> Option<[u8; 3]> {
+    let value = value.trim();
+    if let Some(hex) = value.strip_prefix('#') {
+        return parse_hex_color(hex);
+    }
+    if let Some(rest) = value.strip_prefix("rgb:") {
+        let parts: Vec<&str> = rest.split('/').collect();
+        if parts.len() == 3 {
+            return Some([
+                parse_color_component(parts[0])?,
+                parse_color_component(parts[1])?,
+                parse_color_component(parts[2])?,
+            ]);
+        }
+    }
+    None
+}
+
+fn parse_hex_color(hex: &str) -> Option<[u8; 3]> {
+    match hex.len() {
+        3 => Some([
+            u8::from_str_radix(&hex[0..1], 16).ok()? * 17,
+            u8::from_str_radix(&hex[1..2], 16).ok()? * 17,
+            u8::from_str_radix(&hex[2..3], 16).ok()? * 17,
+        ]),
+        6 => Some([
+            u8::from_str_radix(&hex[0..2], 16).ok()?,
+            u8::from_str_radix(&hex[2..4], 16).ok()?,
+            u8::from_str_radix(&hex[4..6], 16).ok()?,
+        ]),
+        _ => None,
+    }
+}
+
+fn parse_color_component(component: &str) -> Option<u8> {
+    let component = component.trim();
+    if component.is_empty() || component.len() > 4 {
+        return None;
+    }
+    let value = u32::from_str_radix(component, 16).ok()?;
+    let byte = match component.len() {
+        1 => value * 17,
+        2 => value,
+        3 => value >> 4,
+        4 => value >> 8,
+        _ => return None,
+    };
+    Some(byte as u8)
+}
+
+#[cfg(unix)]
+fn query_terminal_palette() -> Option<TerminalPalette> {
+    use std::io::Write;
+
+    let mut original: libc::termios = unsafe { std::mem::zeroed() };
+    // SAFETY: tcgetattr fills the struct for stdin.
+    if unsafe { libc::tcgetattr(libc::STDIN_FILENO, &mut original) } != 0 {
+        return None;
+    }
+    let mut raw = original;
+    raw.c_lflag &= !(libc::ICANON | libc::ECHO);
+    raw.c_cc[libc::VMIN] = 0;
+    raw.c_cc[libc::VTIME] = 1;
+    // SAFETY: raw is a valid termios for stdin.
+    if unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &raw) } != 0 {
+        return None;
+    }
+
+    let mut query = String::from("\x1b]10;?\x07\x1b]11;?\x07\x1b]4");
+    for index in 0..16 {
+        query.push_str(&format!(";{index};?"));
+    }
+    query.push('\x07');
+    let _ = std::io::stdout().write_all(query.as_bytes());
+    let _ = std::io::stdout().flush();
+
+    let mut buffer = Vec::new();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(400);
+    while std::time::Instant::now() < deadline {
+        let mut chunk = [0u8; 256];
+        // SAFETY: read writes at most chunk.len() bytes into chunk.
+        let read =
+            unsafe { libc::read(libc::STDIN_FILENO, chunk.as_mut_ptr().cast(), chunk.len()) };
+        if read > 0 {
+            buffer.extend_from_slice(&chunk[..read as usize]);
+        } else if !buffer.is_empty() {
+            break;
+        }
+    }
+
+    // SAFETY: restore the original terminal settings.
+    unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &original) };
+    parse_osc_responses(&buffer)
+}
+
+#[cfg_attr(not(unix), allow(dead_code))]
+fn parse_osc_responses(buffer: &[u8]) -> Option<TerminalPalette> {
+    let text = String::from_utf8_lossy(buffer);
+    let mut foreground = None;
+    let mut background = None;
+    let mut colors: [Option<[u8; 3]>; 16] = [None; 16];
+    let mut any = false;
+    let mut rest: &str = &text;
+
+    while let Some(start) = rest.find("\x1b]") {
+        let after = &rest[start + 2..];
+        let end_bel = after.find('\x07');
+        let end_st = after.find("\x1b\\");
+        let (payload, consumed) = match (end_bel, end_st) {
+            (Some(bel), Some(st)) if bel < st => (&after[..bel], bel + 1),
+            (Some(bel), None) => (&after[..bel], bel + 1),
+            (_, Some(st)) => (&after[..st], st + 2),
+            (None, None) => break,
+        };
+        rest = &after[consumed..];
+
+        let mut fields = payload.split(';');
+        let Some(kind) = fields.next() else {
+            continue;
+        };
+        match kind.trim() {
+            "10" => {
+                if let Some(color) = fields.next().and_then(parse_color) {
+                    foreground = Some(color);
+                    any = true;
+                }
+            }
+            "11" => {
+                if let Some(color) = fields.next().and_then(parse_color) {
+                    background = Some(color);
+                    any = true;
+                }
+            }
+            "4" => {
+                let fields: Vec<&str> = fields.collect();
+                let mut index = 0;
+                while index + 1 < fields.len() {
+                    if let Ok(slot) = fields[index].trim().parse::<usize>()
+                        && slot < 16
+                        && let Some(color) = parse_color(fields[index + 1].trim())
+                    {
+                        colors[slot] = Some(color);
+                        any = true;
+                    }
+                    index += 2;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    if !any {
+        return None;
+    }
+    Some(finish_palette(foreground, background, colors))
+}
+
+fn luminance(color: [u8; 3]) -> u32 {
+    (color[0] as u32 * 299 + color[1] as u32 * 587 + color[2] as u32 * 114) / 1000
+}
+
+fn color_distance(a: [u8; 3], b: [u8; 3]) -> u32 {
+    (a[0] as i32 - b[0] as i32).unsigned_abs()
+        + (a[1] as i32 - b[1] as i32).unsigned_abs()
+        + (a[2] as i32 - b[2] as i32).unsigned_abs()
+}
+
+fn build_auto_theme(palette: &TerminalPalette) -> &'static Theme {
+    let foreground = palette.foreground;
+    let background = palette.background;
+    let pick = |index: usize, fallback: [u8; 3]| -> [u8; 3] {
+        let candidate = palette.colors[index];
+        if color_distance(candidate, background) < 80 {
+            fallback
+        } else {
+            candidate
+        }
+    };
+
+    let label = pick(4, foreground);
+    let title = pick(6, label);
+    let accent = pick(5, foreground);
+    let separator = pick(8, foreground);
+    let error = pick(1, foreground);
+    let warn = pick(3, foreground);
+
+    let ansi = |color: [u8; 3]| -> &'static str {
+        leak(&format!(
+            "\x1b[38;2;{};{};{}m",
+            color[0], color[1], color[2]
+        ))
+    };
+    let bold = |color: [u8; 3]| -> &'static str {
+        leak(&format!(
+            "\x1b[1;38;2;{};{};{}m",
+            color[0], color[1], color[2]
+        ))
+    };
+    let value = leak(&format!(
+        "\x1b[0;38;2;{};{};{}m",
+        foreground[0], foreground[1], foreground[2]
+    ));
+    let ascii = std::array::from_fn(|index| ansi(palette.colors[index + 1]));
+
+    Box::leak(Box::new(Theme {
+        name: AUTO_THEME_NAME,
+        description: "auto-detected from the terminal palette",
+        palette: Some(Palette {
+            title: bold(title),
+            label: ansi(label),
+            value,
+            accent: ansi(accent),
+            key: ansi(label),
+            separator: ansi(separator),
+            error: ansi(error),
+            warn: ansi(warn),
+            ascii,
+        }),
+    }))
 }
 
 /// Adds the semantic role keys to a palette.
@@ -893,9 +1301,8 @@ pub fn ascii_palette(theme: &Theme) -> HashMap<&'static str, &'static str> {
 /// colors and the source of the theme (`bundled` or `user`). Passing `false`
 /// (as `NO_COLOR` / `--no-color` do) prints plain text.
 pub fn list_themes(color: bool, user: &UserThemes) -> String {
-    let rows: Vec<(&Theme, &'static str)> = THEMES
-        .iter()
-        .map(|theme| (theme, "bundled"))
+    let rows: Vec<(&Theme, &'static str)> = std::iter::once((&AUTO_THEME, "auto"))
+        .chain(THEMES.iter().map(|theme| (theme, "bundled")))
         .chain(user.themes().iter().map(|theme| (*theme, "user")))
         .collect();
     let width = rows
@@ -1504,5 +1911,57 @@ mod tests {
             message.contains("Did you mean \"mine-mocha\"?"),
             "{message}"
         );
+    }
+}
+
+#[cfg(test)]
+mod auto_tests {
+    use super::*;
+
+    #[test]
+    fn parses_palette_specs_and_color_forms() {
+        let palette = parse_palette_spec(
+            "fg=#eeeeee;bg=#101010;4=#3366cc;6=rgb:33/cc/cc;5=#c3c;1=#cc3333;3=#cccc33;8=#666666",
+        )
+        .expect("spec parses");
+        assert_eq!(palette.foreground, [0xee, 0xee, 0xee]);
+        assert_eq!(palette.background, [0x10, 0x10, 0x10]);
+        assert_eq!(palette.colors[4], [0x33, 0x66, 0xcc]);
+        assert_eq!(palette.colors[6], [0x33, 0xcc, 0xcc]);
+        assert_eq!(palette.colors[5], [0xcc, 0x33, 0xcc]);
+        assert_eq!(parse_color("rgb:ffff/0000/8080"), Some([255, 0, 128]));
+        assert_eq!(parse_color("#abc"), Some([0xaa, 0xbb, 0xcc]));
+        assert_eq!(parse_color("nope"), None);
+    }
+
+    #[test]
+    fn colorfgbg_selects_a_dark_or_light_palette() {
+        let dark = palette_from_colorfgbg("15;0").expect("dark");
+        assert_eq!(dark.background, [0, 0, 0]);
+        let light = palette_from_colorfgbg("0;15").expect("light");
+        assert_eq!(light.background, [255, 255, 255]);
+        assert!(palette_from_colorfgbg("99;0").is_none());
+    }
+
+    #[test]
+    fn parses_osc_responses() {
+        let buffer = b"\x1b]10;rgb:eeee/eeee/eeee\x07\x1b]11;rgb:1010/1010/1010\x07\x1b]4;4;rgb:3333/6666/cccc\x07";
+        let palette = parse_osc_responses(buffer).expect("osc parses");
+        assert_eq!(palette.foreground, [0xee, 0xee, 0xee]);
+        assert_eq!(palette.background, [0x10, 0x10, 0x10]);
+        assert_eq!(palette.colors[4], [0x33, 0x66, 0xcc]);
+    }
+
+    #[test]
+    fn auto_theme_uses_truecolor_codes_from_the_palette() {
+        let palette = parse_palette_spec(
+            "fg=#eeeeee;bg=#101010;4=#3366cc;6=#33cccc;5=#cc33cc;1=#cc3333;3=#cccc33;8=#666666",
+        )
+        .unwrap();
+        let theme = build_auto_theme(&palette);
+        let p = theme.palette.expect("auto theme has a palette");
+        assert!(p.title.contains("51;204;204"), "title: {}", p.title);
+        assert!(p.label.contains("51;102;204"), "label: {}", p.label);
+        assert!(p.value.contains("238;238;238"), "value: {}", p.value);
     }
 }
