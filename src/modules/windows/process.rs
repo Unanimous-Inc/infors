@@ -1,5 +1,8 @@
 use once_cell::sync::OnceCell;
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::time::Duration;
+
+use crate::modules::cmd;
 use winapi::shared::minwindef::DWORD;
 use winapi::um::handleapi::CloseHandle;
 use winapi::um::tlhelp32::{
@@ -58,11 +61,9 @@ fn enumerate_processes_lower() -> Vec<String> {
 }
 
 fn enumerate_processes_via_tasklist_lower() -> Vec<String> {
-    let out = Command::new("tasklist")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .output();
-    let Ok(output) = out else { return Vec::new() };
+    let Some(output) = cmd::output(Command::new("tasklist"), Duration::from_millis(1000)) else {
+        return Vec::new();
+    };
     if !output.status.success() {
         return Vec::new();
     }
