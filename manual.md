@@ -225,6 +225,7 @@ The `flags` object tunes how each block of information is displayed. Each key ha
 - **memory_percent**: Show memory as a percentage alongside absolute values.
 - **memory_unit**: Select `kib`, `mib`, or `gib` to standardize units.
 - **package_managers**: Display `off`, `on`, or `tiny` counts depending on how much detail you want.
+- **public_ip**: Allow the `public_ip` module to make an outbound HTTPS request (default `false`).
 - **refresh_rate**: Enable detection of display refresh rates (supported on select setups).
 - **shell_path** / **shell_version**: Control whether infors prints the full shell path or version.
 - **uptime_shorthand**: Choose `full`, `tiny`, or `seconds` based on your preferred format.
@@ -255,6 +256,7 @@ Piped input (for example `fortune | cowsay | infors`) always overrides `ascii_di
 | `memory_percent` | `true` / `false` | `true` | Add percentage to the memory row. |
 | `memory_unit` | `kib`, `mib`, `gib` | `"mib"` | Preferred unit for memory. |
 | `package_managers` | `off`, `on`, `tiny` | `"tiny"` | Package counter verbosity. |
+| `public_ip` | `true` / `false` | `false` | Allow the `public_ip` module to make an outbound HTTPS request. |
 | `refresh_rate` | `true` / `false` | `true` | Append display refresh rate. |
 | `shell_path` | `true` / `false` | `false` | Show full shell path versus just the binary name. |
 | `shell_version` | `true` / `false` | `true` | Append shell version. |
@@ -535,6 +537,9 @@ These lightweight collectors can be inserted anywhere in the layout (see `infors
 | `cursor` | Cursor theme |
 | `wm_theme` | Window manager theme |
 | `local_ip` | Primary local IPv4 address |
+| `wifi` | Active Wi-Fi network name (SSID) |
+| `vpn` | Active VPN tunnel, e.g. `WireGuard (wg0)` |
+| `public_ip` | Public IP address; only queried when `public_ip` is enabled or `--public-ip` is passed |
 | `terminal` | Terminal emulator and version |
 | `locale` | Message locale |
 | `timezone` | System timezone |

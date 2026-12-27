@@ -37,6 +37,7 @@ pub const FLAGS_KEYS: &[&str] = &[
     "memory_percent",
     "memory_unit",
     "package_managers",
+    "public_ip",
     "refresh_rate",
     "shell_path",
     "shell_version",

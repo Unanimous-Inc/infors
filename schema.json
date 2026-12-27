@@ -119,6 +119,10 @@
         "memory_percent": { "type": "boolean" },
         "memory_unit": { "enum": ["kib", "mib", "gib"] },
         "package_managers": { "enum": ["off", "on", "tiny"] },
+        "public_ip": {
+          "type": "boolean",
+          "description": "Allow the public_ip module to make an outbound HTTPS request (default false)."
+        },
         "refresh_rate": { "type": "boolean" },
         "shell_path": { "type": "boolean" },
         "shell_version": { "type": "boolean" },

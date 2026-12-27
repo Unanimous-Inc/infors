@@ -726,7 +726,9 @@ impl Core {
             }
             ModuleKind::Extra(name) => {
                 if let Some(extra) = crate::modules::extras::find(name) {
-                    let value = if crate::modules::extras::CACHED_EXTRAS.contains(&extra.name) {
+                    let value = if extra.name == "public_ip" && !flags.public_ip {
+                        None
+                    } else if crate::modules::extras::CACHED_EXTRAS.contains(&extra.name) {
                         let (value, cached) = context.cache.resolve(extra.name, "", extra.collect);
                         from_cache = cached;
                         value

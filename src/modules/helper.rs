@@ -315,6 +315,8 @@ pub fn handle_args<I: Iterator<Item = String>>(mut args: I) -> Result<CliOverrid
             "--no-refresh-rate" => overrides.set_bool("refresh_rate", false),
             "--de-version" => overrides.set_bool("de_version", true),
             "--no-de-version" => overrides.set_bool("de_version", false),
+            "--public-ip" => overrides.set_bool("public_ip", true),
+            "--no-public-ip" => overrides.set_bool("public_ip", false),
             _ => {
                 println!("❌ Unknown argument: {}", arg);
                 print_help();

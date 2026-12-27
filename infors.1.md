@@ -93,6 +93,8 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
   Force memory units (`kib`, `mib`, `gib`).
 - `--packages <MODE>`  
   Control package summaries (`off`, `on`, `tiny`).
+- `--public-ip` / `--no-public-ip`  
+  Allow or forbid the `public_ip` module to make an outbound HTTPS request (default: off).
 - `--uptime <MODE>` / `--os-age <MODE>`  
   Pick shorthand (`full`, `tiny`, `seconds`).
 - `--distro-display <MODE>`  

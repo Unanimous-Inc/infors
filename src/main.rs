@@ -408,6 +408,7 @@ pub(crate) fn apply_flag_overrides(
     })?;
     apply_bool_override(flags, overrides, "refresh_rate", |f, v| f.refresh_rate = v)?;
     apply_bool_override(flags, overrides, "de_version", |f, v| f.de_version = v)?;
+    apply_bool_override(flags, overrides, "public_ip", |f, v| f.public_ip = v)?;
 
     Ok(())
 }

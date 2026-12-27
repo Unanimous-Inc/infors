@@ -36,6 +36,7 @@ pub struct Flags {
     pub memory_percent: bool, // Show memory usage as percentage (true/false)
     pub memory_unit: String,  // Memory unit ("kib", "mib", "gib")
     pub package_managers: String, // Package manager display (see PackageShorthand enum)
+    pub public_ip: bool,      // Allow the public_ip module to make an outbound request (true/false)
     pub refresh_rate: bool,   // Show display refresh rate (true/false)
     pub shell_path: bool,     // Show full shell path (true/false)
     pub shell_version: bool,  // Show shell version (true/false)
@@ -176,6 +177,7 @@ impl Default for Flags {
             memory_percent: true,
             memory_unit: "mib".into(),
             package_managers: "tiny".into(),
+            public_ip: false,
             refresh_rate: true,
             shell_path: false,
             shell_version: true,

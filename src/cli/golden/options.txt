@@ -47,3 +47,4 @@
   --shell-version   / --no-shell-version
   --refresh-rate    / --no-refresh-rate
   --de-version      / --no-de-version
+  --public-ip       / --no-public-ip

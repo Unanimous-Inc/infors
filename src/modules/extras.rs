@@ -5,7 +5,9 @@
 //! Keeping them here avoids duplicating a whole platform module tree for a
 //! single value.
 
-use std::process::Command;
+use std::time::Duration;
+
+use crate::modules::cmd;
 
 /// A pluggable one-line information module.
 pub struct ExtraModule {
@@ -43,6 +45,21 @@ pub static EXTRA_MODULES: &[ExtraModule] = &[
         name: "local_ip",
         label: "Local IP",
         collect: local_ip,
+    },
+    ExtraModule {
+        name: "wifi",
+        label: "WiFi",
+        collect: wifi,
+    },
+    ExtraModule {
+        name: "vpn",
+        label: "VPN",
+        collect: vpn,
+    },
+    ExtraModule {
+        name: "public_ip",
+        label: "Public IP",
+        collect: public_ip,
     },
     ExtraModule {
         name: "terminal",
@@ -157,12 +174,7 @@ fn read_trimmed(path: &str) -> Option<String> {
 }
 
 fn command(program: &str, args: &[&str]) -> Option<String> {
-    let output = Command::new(program).args(args).output().ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if text.is_empty() { None } else { Some(text) }
+    cmd::run(program, args, Duration::from_millis(1000))
 }
 
 fn gsettings(schema: &str, key: &str) -> Option<String> {
@@ -276,6 +288,368 @@ fn local_ip() -> Option<String> {
         }
     }
 
+    None
+}
+
+/// Active Wi-Fi network name (SSID).
+fn wifi() -> Option<String> {
+    if cfg!(target_os = "linux") {
+        if let Some(ssid) = command("iwgetid", &["-r"]) {
+            return Some(ssid);
+        }
+        if let Some(output) = command("nmcli", &["-t", "-f", "active,ssid", "dev", "wifi"])
+            && let Some(ssid) = parse_nmcli_wifi(&output)
+        {
+            return Some(ssid);
+        }
+        if let Some(output) = command("iw", &["dev"]) {
+            for interface in parse_iw_dev(&output) {
+                if let Some(link) = command("iw", &["dev", &interface, "link"])
+                    && let Some(ssid) = parse_iw_link(&link)
+                {
+                    return Some(ssid);
+                }
+            }
+        }
+        if let Some(output) = command("iwconfig", &[])
+            && let Some(ssid) = parse_iwconfig(&output)
+        {
+            return Some(ssid);
+        }
+    }
+
+    if cfg!(target_os = "macos") {
+        if let Some(output) = command("networksetup", &["-getairportnetwork", "en0"])
+            && let Some(ssid) = parse_networksetup(&output)
+        {
+            return Some(ssid);
+        }
+        if let Some(output) = command(
+            "/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport",
+            &["-I"],
+        ) && let Some(ssid) = parse_airport(&output)
+        {
+            return Some(ssid);
+        }
+    }
+
+    if cfg!(windows)
+        && let Some(output) = command("netsh", &["wlan", "show", "interfaces"])
+        && let Some(ssid) = parse_netsh_wlan(&output)
+    {
+        return Some(ssid);
+    }
+
+    if cfg!(target_os = "freebsd")
+        && let Some(output) = command("ifconfig", &[])
+        && let Some(ssid) = parse_ifconfig_ssid(&output)
+    {
+        return Some(ssid);
+    }
+
+    None
+}
+
+fn parse_nmcli_wifi(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let (active, ssid) = line.split_once(':')?;
+        if !active.trim().eq_ignore_ascii_case("yes") {
+            return None;
+        }
+        let ssid = ssid.trim();
+        if ssid.is_empty() || ssid == "--" {
+            None
+        } else {
+            Some(ssid.to_string())
+        }
+    })
+}
+
+fn parse_iw_dev(output: &str) -> Vec<String> {
+    output
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("Interface "))
+        .map(|name| name.trim().to_string())
+        .filter(|name| !name.is_empty())
+        .collect()
+}
+
+fn parse_iw_link(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let ssid = line.trim().strip_prefix("SSID:")?.trim();
+        if ssid.is_empty() {
+            None
+        } else {
+            Some(ssid.to_string())
+        }
+    })
+}
+
+fn parse_iwconfig(output: &str) -> Option<String> {
+    for line in output.lines() {
+        let Some(start) = line.find("ESSID:\"") else {
+            continue;
+        };
+        let rest = &line[start + "ESSID:\"".len()..];
+        let Some(end) = rest.find('"') else {
+            continue;
+        };
+        let ssid = &rest[..end];
+        if !ssid.is_empty() && ssid != "off/any" {
+            return Some(ssid.to_string());
+        }
+    }
+    None
+}
+
+fn parse_networksetup(output: &str) -> Option<String> {
+    let line = output
+        .lines()
+        .find(|line| line.trim_start().starts_with("Current Wi-Fi Network:"))?;
+    let ssid = line.split_once(':')?.1.trim();
+    if ssid.is_empty() || ssid.to_ascii_lowercase().contains("not associated") {
+        None
+    } else {
+        Some(ssid.to_string())
+    }
+}
+
+fn parse_airport(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let ssid = line.trim().strip_prefix("SSID:")?.trim();
+        if ssid.is_empty() {
+            None
+        } else {
+            Some(ssid.to_string())
+        }
+    })
+}
+
+fn parse_netsh_wlan(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let (key, value) = line.split_once(':')?;
+        if key.trim().eq_ignore_ascii_case("SSID") {
+            let ssid = value.trim();
+            if ssid.is_empty() {
+                None
+            } else {
+                Some(ssid.to_string())
+            }
+        } else {
+            None
+        }
+    })
+}
+
+fn parse_ifconfig_ssid(output: &str) -> Option<String> {
+    for line in output.lines() {
+        let tokens: Vec<&str> = line.split_whitespace().collect();
+        if let Some(index) = tokens.iter().position(|token| *token == "ssid")
+            && let Some(ssid) = tokens.get(index + 1)
+            && !ssid.is_empty()
+        {
+            return Some((*ssid).trim_matches('"').to_string());
+        }
+    }
+    None
+}
+
+/// Active VPN tunnel, if one is up.
+fn vpn() -> Option<String> {
+    let mut found: Vec<String> = Vec::new();
+
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(entries) = std::fs::read_dir("/sys/class/net") {
+            let mut names: Vec<String> = entries
+                .filter_map(Result::ok)
+                .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                .collect();
+            names.sort();
+            for name in names {
+                if let Some(kind) = vpn_kind(&name)
+                    && interface_is_up(&name)
+                {
+                    found.push(format!("{kind} ({name})"));
+                }
+            }
+        }
+        if let Some(output) = command(
+            "nmcli",
+            &["-t", "-f", "TYPE,NAME", "connection", "show", "--active"],
+        ) {
+            for (kind, name) in parse_nmcli_vpn(&output) {
+                if !found
+                    .iter()
+                    .any(|entry| entry.ends_with(&format!("({name})")))
+                {
+                    found.push(format!("{kind} ({name})"));
+                }
+            }
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(output) = command("scutil", &["--nc", "list"]) {
+            for name in parse_scutil_vpn(&output) {
+                found.push(format!("VPN ({name})"));
+            }
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(output) = command("netsh", &["interface", "show", "interface"]) {
+            for name in parse_netsh_vpn(&output) {
+                found.push(format!("VPN ({name})"));
+            }
+        }
+    }
+
+    #[cfg(target_os = "freebsd")]
+    {
+        if let Some(output) = command("ifconfig", &["-l"]) {
+            for name in output.split_whitespace() {
+                if let Some(kind) = vpn_kind(name) {
+                    found.push(format!("{kind} ({name})"));
+                }
+            }
+        }
+    }
+
+    if found.is_empty() {
+        None
+    } else {
+        Some(found.join(", "))
+    }
+}
+
+#[cfg_attr(target_os = "windows", allow(dead_code))]
+fn vpn_kind(interface: &str) -> Option<&'static str> {
+    const IGNORED: &[&str] = &[
+        "tunl0", "sit0", "ip6tnl0", "gre0", "gretap0", "erspan0", "ip_vti0", "ip6_vti0",
+    ];
+    if IGNORED.contains(&interface) {
+        return None;
+    }
+    if interface.starts_with("wg") {
+        Some("WireGuard")
+    } else if interface.starts_with("tailscale") {
+        Some("Tailscale")
+    } else if interface.starts_with("zt") {
+        Some("ZeroTier")
+    } else if interface.starts_with("nordlynx") {
+        Some("NordVPN")
+    } else if interface.starts_with("proton") {
+        Some("ProtonVPN")
+    } else if interface.starts_with("mullvad") {
+        Some("Mullvad")
+    } else if interface.starts_with("ipsec") {
+        Some("IPsec")
+    } else if interface.starts_with("ppp") {
+        Some("PPP")
+    } else if interface.starts_with("tun") {
+        Some("OpenVPN")
+    } else if interface.starts_with("tap") {
+        Some("OpenVPN")
+    } else if interface.starts_with("utun") {
+        Some("VPN")
+    } else if interface.starts_with("vpn") {
+        Some("VPN")
+    } else {
+        None
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn interface_is_up(interface: &str) -> bool {
+    let flags = std::fs::read_to_string(format!("/sys/class/net/{interface}/flags"))
+        .ok()
+        .and_then(|value| u32::from_str_radix(value.trim(), 16).ok());
+    match flags {
+        Some(flags) => flags & 0x1 != 0,
+        None => false,
+    }
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn parse_nmcli_vpn(output: &str) -> Vec<(&'static str, String)> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let (kind, name) = line.split_once(':')?;
+            let kind = match kind.trim().to_ascii_lowercase().as_str() {
+                "vpn" => "VPN",
+                "wireguard" => "WireGuard",
+                "tun" => "OpenVPN",
+                _ => return None,
+            };
+            let name = name.trim();
+            if name.is_empty() {
+                None
+            } else {
+                Some((kind, name.to_string()))
+            }
+        })
+        .collect()
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn parse_scutil_vpn(output: &str) -> Vec<String> {
+    output
+        .lines()
+        .filter(|line| line.trim_start().starts_with('*') && line.contains("(Connected)"))
+        .filter_map(|line| {
+            let name = line.split('\t').last().unwrap_or(line).trim();
+            if name.is_empty() {
+                None
+            } else {
+                Some(name.to_string())
+            }
+        })
+        .collect()
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn parse_netsh_vpn(output: &str) -> Vec<String> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let tokens: Vec<&str> = line.split_whitespace().collect();
+            if tokens.len() < 4 || !tokens[1].eq_ignore_ascii_case("connected") {
+                return None;
+            }
+            let name = tokens[3..].join(" ");
+            let lower = name.to_ascii_lowercase();
+            let looks_like_vpn = ["vpn", "wireguard", "tailscale", "openvpn", "tap", "wintun"]
+                .iter()
+                .any(|needle| lower.contains(needle));
+            if looks_like_vpn { Some(name) } else { None }
+        })
+        .collect()
+}
+
+/// Public IP address. Only collected when the `public_ip` flag is enabled,
+/// because it makes an outbound HTTPS request.
+fn public_ip() -> Option<String> {
+    for (program, args) in [
+        (
+            "curl",
+            &["-fsS", "--max-time", "3", "https://api.ipify.org"][..],
+        ),
+        (
+            "wget",
+            &["-qO-", "--timeout=3", "https://api.ipify.org"][..],
+        ),
+    ] {
+        if let Some(text) = cmd::run(program, args, Duration::from_secs(4)) {
+            let candidate = text.trim();
+            if candidate.parse::<std::net::IpAddr>().is_ok() {
+                return Some(candidate.to_string());
+            }
+        }
+    }
     None
 }
 
@@ -679,7 +1053,80 @@ mod tests {
     #[test]
     fn collectors_do_not_panic() {
         for module in EXTRA_MODULES {
+            if module.name == "public_ip" {
+                continue;
+            }
             let _ = (module.collect)();
         }
+    }
+
+    #[test]
+    fn parses_wifi_outputs() {
+        assert_eq!(
+            parse_nmcli_wifi("no:Other\nyes:HomeNet\nyes:Guest"),
+            Some("HomeNet".to_string())
+        );
+        assert_eq!(parse_nmcli_wifi("no:Other"), None);
+        assert_eq!(
+            parse_iw_dev("phy#0\n\tInterface wlan0\n\t\tifindex 3\n\tInterface wlan1\n"),
+            vec!["wlan0".to_string(), "wlan1".to_string()]
+        );
+        assert_eq!(
+            parse_iw_link("Connected to aa:bb\n\tSSID: HomeNet\n\ttype managed"),
+            Some("HomeNet".to_string())
+        );
+        assert_eq!(parse_iw_link("Not connected."), None);
+        assert_eq!(
+            parse_iwconfig("wlan0 IEEE 802.11 ESSID:\"HomeNet\"\n"),
+            Some("HomeNet".to_string())
+        );
+        assert_eq!(parse_iwconfig("wlan0 ESSID:off/any\n"), None);
+        assert_eq!(
+            parse_networksetup("Current Wi-Fi Network: HomeNet\n"),
+            Some("HomeNet".to_string())
+        );
+        assert_eq!(
+            parse_networksetup("Current Wi-Fi Network: not associated\n"),
+            None
+        );
+        assert_eq!(
+            parse_airport("     SSID: HomeNet\n     BSSID: aa:bb\n"),
+            Some("HomeNet".to_string())
+        );
+        assert_eq!(
+            parse_netsh_wlan("    Name : Wi-Fi\n    SSID : HomeNet\n    BSSID : aa\n"),
+            Some("HomeNet".to_string())
+        );
+        assert_eq!(
+            parse_ifconfig_ssid("wlan0: flags=8843\n\tssid HomeNet channel 6\n"),
+            Some("HomeNet".to_string())
+        );
+    }
+
+    #[test]
+    fn parses_vpn_interfaces_and_outputs() {
+        assert_eq!(vpn_kind("wg0"), Some("WireGuard"));
+        assert_eq!(vpn_kind("tun0"), Some("OpenVPN"));
+        assert_eq!(vpn_kind("tailscale0"), Some("Tailscale"));
+        assert_eq!(vpn_kind("zt1234"), Some("ZeroTier"));
+        assert_eq!(vpn_kind("tunl0"), None);
+        assert_eq!(vpn_kind("eth0"), None);
+        assert_eq!(
+            parse_nmcli_vpn("vpn:Work VPN\nwireguard:wg0\n802-3-ethernet:eth0\n"),
+            vec![
+                ("VPN", "Work VPN".to_string()),
+                ("WireGuard", "wg0".to_string())
+            ]
+        );
+        assert_eq!(
+            parse_scutil_vpn("* (Connected)\tABC-123\tWork VPN\n  (Disconnected)\tDEF\tHome\n"),
+            vec!["Work VPN".to_string()]
+        );
+        assert_eq!(
+            parse_netsh_vpn(
+                "Enabled  Connected  Dedicated  Work VPN\nEnabled  Disconnected  Dedicated  Wi-Fi\n"
+            ),
+            vec!["Work VPN".to_string()]
+        );
     }
 }
