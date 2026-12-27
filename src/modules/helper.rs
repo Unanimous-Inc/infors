@@ -240,10 +240,14 @@ pub fn handle_args<I: Iterator<Item = String>>(args: I) -> Result<CliOverrides, 
                 for warning in user_themes.warnings() {
                     eprintln!("⚠️ {warning}");
                 }
-                print!(
-                    "{}",
-                    crate::modules::theme::list_themes(!no_color, &user_themes)
-                );
+                if json_requested {
+                    print!("{}", crate::modules::theme::list_themes_json(&user_themes));
+                } else {
+                    print!(
+                        "{}",
+                        crate::modules::theme::list_themes(!no_color, &user_themes)
+                    );
+                }
                 return Err(0);
             }
             "--modules" => {
