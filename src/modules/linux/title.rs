@@ -1,5 +1,8 @@
 use std::env;
 use std::process::Command;
+use std::time::Duration;
+
+use crate::modules::cmd;
 
 /// Return (username, hostname, combined length) as a tuple.
 ///
@@ -23,7 +26,7 @@ fn get_user() -> String {
         }
     }
 
-    if let Ok(out) = Command::new("id").arg("-un").output()
+    if let Some(out) = cmd::output(Command::new("id").arg("-un"), Duration::from_millis(500))
         && out.status.success()
     {
         let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -44,7 +47,10 @@ fn get_user() -> String {
 
 fn get_hostname(fqdn: bool) -> String {
     if fqdn
-        && let Ok(out) = Command::new("hostname").arg("-f").output()
+        && let Some(out) = cmd::output(
+            Command::new("hostname").arg("-f"),
+            Duration::from_millis(500),
+        )
         && out.status.success()
     {
         let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -60,7 +66,7 @@ fn get_hostname(fqdn: bool) -> String {
         }
     }
 
-    if let Ok(out) = Command::new("hostname").output()
+    if let Some(out) = cmd::output(Command::new("hostname"), Duration::from_millis(500))
         && out.status.success()
     {
         let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
