@@ -248,7 +248,7 @@ Head over to the [issues](https://github.com/Unanimous-Inc/infors/issues)!
 - 🔌 Single JSONC config: `~/.config/infors/config.jsonc`
 - 🧵 Accepts piped ASCII input — use `fortune | cowsay | infors` for dynamic text logos
 - 🍩 `--donut` easter egg: spin your ASCII logo as a 3D donut in the terminal
-- 🧾 `--json` output, shell completions for bash/zsh/fish/powershell/nushell/elvish, and a JSON Schema for editor autocomplete
+- 🧾 `--json`, `--format markdown`, `--format html` and `--format yaml` output, shell completions for bash/zsh/fish/powershell/nushell/elvish, and a JSON Schema for editor autocomplete
 - 🛠️ `infors config path|init|check|edit|show|schema` — find, validate, and see exactly what your config resolves to
 - 💽 Optional on-disk cache for slow collectors (`--no-cache`, `--refresh`, `--cache-dir`) plus `--timing` per-module profiling
 - 🧹 `infors cache stats|prune|clear` — see what is cached, reclaim what is stale, and bound the directory with `cache.max_bytes`
@@ -594,7 +594,7 @@ All entries are also listed under `infors config --help`, and every script from 
 Need a temporary tweak for screenshots or testing? infors now mirrors most `flags` settings on the CLI so you can adjust the output without touching `config.jsonc`.
 
 - `--config <path>` loads an alternate JSONC file. `--no-config` ignores files altogether and runs with the built-in defaults.
-- `--json` prints the collected system information as JSON for scripts and status bars.
+- `--json` prints the collected system information as JSON for scripts and status bars; `--format markdown`, `--format html` and `--format yaml` render the same layout rows as a Markdown table, a self-contained HTML page or a YAML mapping.
 - `--no-color` (or `--plain`) disables ANSI colors; the `NO_COLOR` environment variable is honored too.
 - `--modules cpu,memory,disk` composes a layout on the fly, `--list-modules` shows every valid name, and `--completions <shell>` prints completions for bash, zsh, fish, powershell, nushell or elvish.
 - `--disk-path /,/home` limits the disk module to specific mount points.
