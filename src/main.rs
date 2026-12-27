@@ -119,6 +119,8 @@ fn main() {
     apply_layout_overrides(&mut layout, &overrides);
 
     let logo_config = config.logo.clone().unwrap_or_default();
+    let layout_mode = flags.layout_mode.clone();
+    let columns = flags.columns;
     let cache_config = cache::CacheConfig::from_config(
         &config.cache,
         overrides.no_cache,
@@ -199,14 +201,30 @@ fn main() {
         pipe_input
     };
 
-    print_ascii_and_info(
-        &plain(colorize_text(logo, &colors)),
-        &plain(colorize_text(info_layout, &colors))
-            .lines()
-            .map(|l| l.to_string())
-            .collect::<Vec<_>>(),
-        &logo_config.padding,
-    );
+    let info_lines: Vec<String> = plain(colorize_text(info_layout, &colors))
+        .lines()
+        .map(|l| l.to_string())
+        .collect();
+
+    match layout_mode.trim().to_ascii_lowercase().as_str() {
+        "columns" | "column" => {
+            print_columns(&info_lines, columns, terminal_width());
+        }
+        "stacked" | "stack" => {
+            print_stacked(
+                &plain(colorize_text(logo, &colors)),
+                &info_lines,
+                &logo_config.padding,
+            );
+        }
+        _ => {
+            print_ascii_and_info(
+                &plain(colorize_text(logo, &colors)),
+                &info_lines,
+                &logo_config.padding,
+            );
+        }
+    }
 
     // Themed values end each line with a foreground color, so hand the
     // terminal back its defaults before the shell prints its prompt.
@@ -262,6 +280,101 @@ fn print_ascii_and_info(
         };
         println!("{left}{:gap$}{right}", "");
     }
+}
+
+/// Prints the logo above the information column.
+fn print_stacked(logo: &str, info_lines: &[String], padding: &config::settings::LogoPadding) {
+    for _ in 0..padding.top {
+        println!();
+    }
+    let indent = " ".repeat(padding.left);
+    for line in logo.lines() {
+        if line.is_empty() {
+            println!();
+        } else {
+            println!("{indent}{line}");
+        }
+    }
+    println!();
+    for line in info_lines {
+        println!("{line}");
+    }
+}
+
+/// Prints the information lines in columns, filling each column top to bottom.
+fn print_columns(lines: &[String], requested: usize, terminal_width: usize) {
+    if lines.is_empty() {
+        return;
+    }
+
+    let visible_width = |line: &str| UnicodeWidthStr::width(ansi::strip(line).as_str());
+    let max_width = lines
+        .iter()
+        .map(|line| visible_width(line))
+        .max()
+        .unwrap_or(0);
+    let gap = 4;
+    let columns = if requested > 0 {
+        requested.clamp(1, 8)
+    } else {
+        let fit = terminal_width / (max_width + gap).max(1);
+        fit.clamp(1, 4)
+    };
+
+    if columns <= 1 {
+        for line in lines {
+            println!("{line}");
+        }
+        return;
+    }
+
+    let rows = lines.len().div_ceil(columns);
+    let mut column_widths = vec![0usize; columns];
+    for (index, line) in lines.iter().enumerate() {
+        let column = index / rows;
+        if column < columns {
+            column_widths[column] = column_widths[column].max(visible_width(line));
+        }
+    }
+
+    for row in 0..rows {
+        let mut output = String::new();
+        for (column, &column_width) in column_widths.iter().enumerate() {
+            let index = column * rows + row;
+            let Some(line) = lines.get(index) else {
+                continue;
+            };
+            output.push_str(line);
+            let has_next = (column + 1..columns).any(|next| next * rows + row < lines.len());
+            if has_next {
+                let pad = column_width.saturating_sub(visible_width(line)) + gap;
+                output.push_str(&" ".repeat(pad));
+            }
+        }
+        println!("{}", output.trim_end());
+    }
+}
+
+/// Terminal width in columns, from `COLUMNS`, the tty ioctl, or 80.
+fn terminal_width() -> usize {
+    if let Ok(cols) = std::env::var("COLUMNS")
+        && let Ok(cols) = cols.parse::<usize>()
+        && cols > 0
+    {
+        return cols;
+    }
+
+    #[cfg(unix)]
+    {
+        let mut size: libc::winsize = unsafe { std::mem::zeroed() };
+        // SAFETY: ioctl writes the window size into the provided struct.
+        let result = unsafe { libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut size) };
+        if result == 0 && size.ws_col > 0 {
+            return size.ws_col as usize;
+        }
+    }
+
+    80
 }
 
 pub(crate) fn apply_flag_overrides(
@@ -325,6 +438,27 @@ pub(crate) fn apply_flag_overrides(
                 return Err(format!("Invalid value for --disk-subtitle: {}", value));
             }
         }
+    }
+
+    if let Some(value) = overrides.flags.get("layout_mode") {
+        let normalized = value.trim().to_ascii_lowercase().replace('_', "-");
+        match normalized.as_str() {
+            "side-by-side" | "stacked" | "columns" => flags.layout_mode = normalized,
+            _ => return Err(format!("Invalid value for --layout: {value}")),
+        }
+    }
+
+    if let Some(value) = overrides.flags.get("columns") {
+        let parsed: usize = value
+            .trim()
+            .parse()
+            .map_err(|_| format!("Invalid value for --columns: {value}"))?;
+        if parsed > 8 {
+            return Err(format!(
+                "Invalid value for --columns: {value} (expected 0-8)"
+            ));
+        }
+        flags.columns = parsed;
     }
 
     if let Some(value) = overrides.flags.get("disk_paths") {
