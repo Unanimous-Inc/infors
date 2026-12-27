@@ -1275,6 +1275,110 @@ mod tests {
     }
 
     #[test]
+    fn options_reference_covers_every_schema_key() {
+        let schema: serde_json::Value =
+            serde_json::from_str(include_str!("../../schema.json")).expect("schema.json");
+        let text = render_options_reference();
+        let json = render_options_json();
+        let parsed: serde_json::Value = serde_json::from_str(&json).expect("valid JSON");
+        let sections = parsed["sections"].as_array().expect("sections");
+        let keys_for = |name: &str| -> Vec<String> {
+            sections
+                .iter()
+                .find(|section| section["name"] == name)
+                .expect("section")["options"]
+                .as_array()
+                .expect("options")
+                .iter()
+                .map(|option| option["key"].as_str().expect("key").to_string())
+                .collect()
+        };
+
+        let flags = keys_for("flags");
+        for key in schema["properties"]["flags"]["properties"]
+            .as_object()
+            .expect("flags")
+            .keys()
+        {
+            assert!(
+                flags.iter().any(|seen| seen == key),
+                "flags.{key} missing from --list-options"
+            );
+            assert!(text.contains(key), "flags.{key} missing from the text");
+        }
+
+        let cache = keys_for("cache");
+        for key in schema["properties"]["cache"]["properties"]
+            .as_object()
+            .expect("cache")
+            .keys()
+        {
+            if key == "ttl_seconds" {
+                for child in
+                    schema["properties"]["cache"]["properties"]["ttl_seconds"]["properties"]
+                        .as_object()
+                        .expect("ttl_seconds")
+                        .keys()
+                {
+                    let full = format!("ttl_seconds.{child}");
+                    assert!(cache.contains(&full), "{full} missing from --list-options");
+                    assert!(text.contains(&full), "{full} missing from the text");
+                }
+            } else {
+                assert!(
+                    cache.contains(key),
+                    "cache.{key} missing from --list-options"
+                );
+                assert!(text.contains(key), "cache.{key} missing from the text");
+            }
+        }
+
+        let logo = keys_for("logo");
+        for key in schema["properties"]["logo"]["properties"]
+            .as_object()
+            .expect("logo")
+            .keys()
+        {
+            if key == "padding" {
+                for child in schema["properties"]["logo"]["properties"]["padding"]["properties"]
+                    .as_object()
+                    .expect("padding")
+                    .keys()
+                {
+                    let full = format!("padding.{child}");
+                    assert!(logo.contains(&full), "{full} missing from --list-options");
+                    assert!(text.contains(&full), "{full} missing from the text");
+                }
+            } else {
+                assert!(logo.contains(key), "logo.{key} missing from --list-options");
+                assert!(text.contains(key), "logo.{key} missing from the text");
+            }
+        }
+
+        let modules = keys_for("modules");
+        for key in schema["properties"]["modules"]["items"]["oneOf"][1]["properties"]
+            .as_object()
+            .expect("modules")
+            .keys()
+        {
+            assert!(
+                modules.contains(key),
+                "modules.{key} missing from --list-options"
+            );
+            assert!(text.contains(key), "modules.{key} missing from the text");
+        }
+
+        assert!(
+            !text.contains("keyColor"),
+            "keyColor is not a supported module key"
+        );
+        assert!(
+            !json.contains("keyColor"),
+            "keyColor is not a supported module key"
+        );
+    }
+
+    #[test]
     fn json_requests_are_detected_in_any_position() {
         let args = |items: &[&str]| {
             items
