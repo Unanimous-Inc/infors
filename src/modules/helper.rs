@@ -689,154 +689,374 @@ pub fn print_help() {
 }
 
 #[allow(clippy::print_literal)]
+/// One documented configuration option, as shown by `--list-options` and
+/// emitted by `--list-options --json`.
+pub struct OptionDoc {
+    pub section: &'static str,
+    pub key: &'static str,
+    pub values: &'static str,
+    pub description: &'static str,
+}
+
+/// One section of the `--list-options` reference.
+struct SectionDoc {
+    name: &'static str,
+    title: &'static str,
+    intro: &'static str,
+    outro: &'static str,
+}
+
+const OPTION_SECTIONS: &[SectionDoc] = &[
+    SectionDoc {
+        name: "flags",
+        title: "🖼️ flags — Display and Formatting Options",
+        intro: "",
+        outro: "",
+    },
+    SectionDoc {
+        name: "cache",
+        title: "💽 cache — On-Disk Cache",
+        intro: "  Set a collector's TTL to 0 to keep it live.",
+        outro: "",
+    },
+    SectionDoc {
+        name: "logo",
+        title: "🖼 logo — Logo Overrides",
+        intro: "",
+        outro: "",
+    },
+    SectionDoc {
+        name: "modules",
+        title: "🧱 modules — Output Order and Custom Rows",
+        intro: "  Each entry is either:\n    • \"break\" — insert a blank spacer line\n    • { \"type\": <field>, \"key\": <label>, ... } — render a module",
+        outro: "Add, remove, or duplicate modules to customize your output. Mix in \"break\" strings wherever you want spacing.",
+    },
+];
+
+/// Every configuration option the reference documents, in display order.
+pub const OPTION_DOCS: &[OptionDoc] = &[
+    OptionDoc {
+        section: "flags",
+        key: "ascii_distro",
+        values: "\"auto\" | <name>",
+        description: "Which ASCII art to use. \"auto\" detects your distro or specify a distro name (e.g., \"arch\").",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "ascii_colors",
+        values: "\"distro\" | <list>",
+        description: "Color palette for ASCII art. \"distro\" uses default, or provide a comma-separated list (e.g., \"1,2,3,4\").\nAn explicit list wins over the theme's ASCII slots.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "custom_ascii_path",
+        values: "\"\" | <path>",
+        description: "Path to a custom ASCII art file. Empty for default.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "battery_display",
+        values: "\"off\" | \"bar\" | \"infobar\" | \"barinfo\"",
+        description: "How to show battery info: none, bar only, info+bar, or bar+info.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "color_blocks",
+        values: "<string>",
+        description: "String used for color blocks (e.g., \"███\", \"###\").",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "cpu_brand",
+        values: "true | false",
+        description: "Show CPU brand name.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "cpu_cores",
+        values: "true | false",
+        description: "Show CPU core count.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "cpu_frequency",
+        values: "true | false",
+        description: "Show CPU frequency.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "cpu_speed",
+        values: "true | false",
+        description: "Show CPU speed.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "cpu_temp",
+        values: "\"C\" | \"F\"",
+        description: "Temperature unit for CPU: Celsius or Fahrenheit.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "cpu_show_temp",
+        values: "true | false",
+        description: "Show CPU temperature.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "de_version",
+        values: "true | false",
+        description: "Show desktop environment version.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "distro_display",
+        values: "\"name\" | \"name_version\" | \"name_arch\" | \"name_model\" | \"name_model_version\" | \"name_model_arch\" | \"name_model_version_arch\"",
+        description: "How much detail to show for OS info.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "disk_display",
+        values: "\"info\" | \"percentage\" | \"infobar\" | \"barinfo\" | \"bar\"",
+        description: "Disk usage display style.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "disk_subtitle",
+        values: "\"name\" | \"dir\" | \"none\" | \"mount\"",
+        description: "Disk label: device, last dir, none, or full mount point.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "disk_paths",
+        values: "[] | [<path>, ...]",
+        description: "Mount points reported by the disk module. Empty means every real mount.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "layout_mode",
+        values: "\"side-by-side\" | \"stacked\" | \"columns\"",
+        description: "Layout mode: logo beside info, logo above info, or info in columns.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "columns",
+        values: "<0-8>",
+        description: "Column count for the columns layout; 0 picks a count from the terminal width.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "memory_percent",
+        values: "true | false",
+        description: "Show memory as percent.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "memory_unit",
+        values: "\"mib\" | \"gib\" | \"kib\"",
+        description: "Memory unit.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "package_managers",
+        values: "\"off\" | \"on\" | \"tiny\"",
+        description: "Package info: none, full, or compact.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "public_ip",
+        values: "true | false",
+        description: "Allow the public_ip module to make an outbound HTTPS request (default false).",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "refresh_rate",
+        values: "true | false",
+        description: "Show display refresh rate.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "shell_path",
+        values: "true | false",
+        description: "Show full shell path.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "shell_version",
+        values: "true | false",
+        description: "Show shell version.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "uptime_shorthand",
+        values: "\"full\" | \"tiny\" | \"seconds\"",
+        description: "Uptime format: verbose, compact, or seconds only.",
+    },
+    OptionDoc {
+        section: "flags",
+        key: "os_age_shorthand",
+        values: "\"full\" | \"tiny\" | \"seconds\"",
+        description: "Format for the OS install age module.",
+    },
+    OptionDoc {
+        section: "cache",
+        key: "enabled",
+        values: "true | false",
+        description: "Cache slow, static collectors. Dynamic data (disk, memory, uptime, song) is never cached.",
+    },
+    OptionDoc {
+        section: "cache",
+        key: "ttl_seconds.packages",
+        values: "<seconds>",
+        description: "Package counts (default 86400).",
+    },
+    OptionDoc {
+        section: "cache",
+        key: "ttl_seconds.theme",
+        values: "<seconds>",
+        description: "Desktop theme (default 3600).",
+    },
+    OptionDoc {
+        section: "cache",
+        key: "ttl_seconds.wm",
+        values: "<seconds>",
+        description: "Window manager (default 3600).",
+    },
+    OptionDoc {
+        section: "cache",
+        key: "ttl_seconds.wsl",
+        values: "<seconds>",
+        description: "Windows build behind WSL (default 86400).",
+    },
+    OptionDoc {
+        section: "cache",
+        key: "dir",
+        values: "\"\" | <path>",
+        description: "Cache directory. Empty uses the platform cache dir.",
+    },
+    OptionDoc {
+        section: "cache",
+        key: "max_bytes",
+        values: "<bytes>",
+        description: "Size cap for the whole cache directory (default 1048576). A write that would exceed it reclaims expired entries first, then evicts the oldest.\nSet it to 0 to keep the cache from writing anything.\nInspect with `infors cache stats`, reclaim with `infors cache prune`.",
+    },
+    OptionDoc {
+        section: "logo",
+        key: "type",
+        values: "\"auto\" | \"file\" | \"image\"",
+        description: "Select built-in art, load ASCII art from disk, or render an image logo.",
+    },
+    OptionDoc {
+        section: "logo",
+        key: "source",
+        values: "<path>",
+        description: "Path to a custom ASCII art file (type \"file\") or a PNG/PPM image (type \"image\").",
+    },
+    OptionDoc {
+        section: "logo",
+        key: "protocol",
+        values: "\"auto\" | \"kitty\" | \"sixel\" | \"ascii\"",
+        description: "Graphics protocol for image logos. \"auto\" detects kitty and sixel terminals; \"ascii\" falls back to the text logo.",
+    },
+    OptionDoc {
+        section: "logo",
+        key: "padding.top",
+        values: "<number>",
+        description: "Add blank lines above the ASCII logo.",
+    },
+    OptionDoc {
+        section: "logo",
+        key: "padding.right",
+        values: "<number>",
+        description: "Add spacing between the ASCII logo and information column.",
+    },
+    OptionDoc {
+        section: "logo",
+        key: "padding.left",
+        values: "<number>",
+        description: "Indent the ASCII logo horizontally.",
+    },
+    OptionDoc {
+        section: "modules",
+        key: "type",
+        values: "<field>",
+        description: "Collector name such as titles, distro, cpu or a custom row.",
+    },
+    OptionDoc {
+        section: "modules",
+        key: "key",
+        values: "<label>",
+        description: "Optional label; set to \"\" for no label. Wins over label.",
+    },
+    OptionDoc {
+        section: "modules",
+        key: "label",
+        values: "<label>",
+        description: "Alias for key, used when key is absent.",
+    },
+    OptionDoc {
+        section: "modules",
+        key: "field",
+        values: "<field>",
+        description: "Alias for type, used when type is absent.",
+    },
+    OptionDoc {
+        section: "modules",
+        key: "format",
+        values: "<text>",
+        description: "Text printed verbatim when type is \"custom\".",
+    },
+    OptionDoc {
+        section: "modules",
+        key: "text",
+        values: "<text>",
+        description: "Alias for format, used when format is absent.",
+    },
+];
+
+/// Renders the human-readable configuration reference printed by
+/// `infors --list-options`.
+pub fn render_options_reference() -> String {
+    let mut out = String::new();
+    out.push_str("\n📄 infors Configuration Options Reference\n");
+    out.push_str("──────────────────────────────────────────────\n\n");
+    out.push_str("📁 infors stores everything in a single JSONC file:\n");
+    out.push_str("  • Linux:   ~/.config/infors/config.jsonc\n");
+    out.push_str("  • Windows: %APPDATA%/infors/config.jsonc\n\n");
+    out.push_str("🗂️  Sections inside config.jsonc:\n");
+    out.push_str("  • 🖼️ flags — Display and formatting options\n");
+    out.push_str("  • 💽 cache — Optional on-disk cache for slow collectors\n");
+    out.push_str("  • 🖼 logo — Logo source, image protocol and padding\n");
+    out.push_str("  • 🧱 modules — Output order and custom rows\n");
+
+    for section in OPTION_SECTIONS {
+        out.push_str("──────────────────────────────────────────────\n");
+        out.push_str(section.title);
+        out.push('\n');
+        out.push_str("──────────────────────────────────────────────\n");
+        if !section.intro.is_empty() {
+            out.push_str(section.intro);
+            out.push('\n');
+        }
+        for doc in OPTION_DOCS.iter().filter(|doc| doc.section == section.name) {
+            out.push_str(&format!("  {:<20} = {}\n", doc.key, doc.values));
+            for line in doc.description.lines() {
+                out.push_str(&format!("      {line}\n"));
+            }
+            out.push('\n');
+        }
+        if !section.outro.is_empty() {
+            out.push_str(section.outro);
+            out.push_str("\n\n");
+        }
+    }
+
+    out.push_str("──────────────────────────────────────────────\n");
+    out.push_str("✏️  Edit config.jsonc in your favorite text editor. Inline comments explain each option in detail.\n");
+    out
+}
+
 pub fn list_options() {
-    println!(
-        "{}",
-        r#"
-
-📄 infors Configuration Options Reference
-──────────────────────────────────────────────
-
-📁 infors stores everything in a single JSONC file:
-  • Linux:   ~/.config/infors/config.jsonc
-  • Windows: %APPDATA%/infors/config.jsonc
-
-🗂️  Sections inside config.jsonc:
-  • 🖼️ flags — Display and formatting options
-  • 💽 cache — Optional on-disk cache for slow collectors
-  • 🧱 modules — Output order and custom rows
-──────────────────────────────────────────────
-🖼️ flags — Display and Formatting Options
-──────────────────────────────────────────────
-  ascii_distro        = "auto" | <name>
-      Which ASCII art to use. "auto" detects your distro or specify a distro name (e.g., "arch").
-  
-  ascii_colors        = "distro" | <list>
-      Color palette for ASCII art. "distro" uses default, or provide a comma-separated list (e.g., "1,2,3,4").
-      An explicit list wins over the theme's ASCII slots.
-  
-  custom_ascii_path   = "" | <path>
-      Path to a custom ASCII art file. Empty for default.
-  
-  battery_display     = "off" | "bar" | "infobar" | "barinfo"
-      How to show battery info: none, bar only, info+bar, or bar+info.
-  
-  color_blocks        = <string>
-      String used for color blocks (e.g., "███", "\#\#\#").
-  
-  cpu_brand           = true | false
-      Show CPU brand name.
-  
-  cpu_cores           = true | false
-      Show CPU core count.
-  
-  cpu_frequency       = true | false
-      Show CPU frequency.
-  
-  cpu_speed           = true | false
-      Show CPU speed.
-  
-  cpu_temp            = "C" | "F"
-      Temperature unit for CPU: Celsius or Fahrenheit.
-  
-  cpu_show_temp       = true | false
-      Show CPU temperature.
-  
-  de_version          = true | false
-      Show desktop environment version.
-  
-  distro_display      = "name" | "name_version" | "name_arch" | "name_model" | "name_model_version" | "name_model_arch" | "name_model_version_arch"
-      How much detail to show for OS info.
-  
-  disk_display        = "info" | "percentage" | "infobar" | "barinfo" | "bar"
-      Disk usage display style.
-  
-  disk_subtitle       = "name" | "dir" | "none" | "mount"
-      Disk label: device, last dir, none, or full mount point.
-
-  disk_paths          = [] | [<path>, ...]
-      Mount points reported by the disk module. Empty means every real mount.
-  
-  memory_percent      = true | false
-      Show memory as percent.
-  
-  memory_unit         = "mib" | "gib" | "kib"
-      Memory unit.
-  
-  package_managers    = "off" | "on" | "tiny"
-      Package info: none, full, or compact.
-  
-  refresh_rate        = true | false
-      Show display refresh rate.
-  
-  shell_path          = true | false
-      Show full shell path.
-  
-  shell_version       = true | false
-      Show shell version.
-  
-  uptime_shorthand    = "full" | "tiny" | "seconds"
-      Uptime format: verbose, compact, or seconds only.
- 
-  os_age_shorthand    = "full" | "tiny" | "seconds"
-      Format for the OS install age module.
-
-──────────────────────────────────────────────
-💽 cache — On-Disk Cache
-──────────────────────────────────────────────
-  enabled             = true | false
-      Cache slow, static collectors. Dynamic data (disk, memory, uptime, song)
-      is never cached.
-
-  ttl_seconds.packages = <seconds>   Package counts (default 86400).
-  ttl_seconds.theme    = <seconds>   Desktop theme (default 3600).
-  ttl_seconds.wm       = <seconds>   Window manager (default 3600).
-      Set a collector's TTL to 0 to keep it live.
-
-  dir                 = "" | <path>
-      Cache directory. Empty uses the platform cache dir.
-
-  max_bytes           = <bytes>
-      Size cap for the whole cache directory (default 1048576). A write that
-      would exceed it reclaims expired entries first, then evicts the oldest.
-      Set it to 0 to keep the cache from writing anything.
-      Inspect with `infors cache stats`, reclaim with `infors cache prune`.
-
-──────────────────────────────────────────────
-🖼 logo — ASCII Art Overrides
-──────────────────────────────────────────────
-  type              = "auto" | "file"
-      Select built-in art or load from disk.
-
-  source            = <path>
-      Path to a custom ASCII art file (used when type is "file").
-
-  padding.top       = <number>
-      Add blank lines above the ASCII logo.
-
-  padding.right     = <number>
-      Add spacing between the ASCII logo and information column.
-
-  padding.left      = <number>
-      Indent the ASCII logo horizontally.
-
-──────────────────────────────────────────────
-🧱 modules — Output Order and Custom Rows
-──────────────────────────────────────────────
-  Each entry is either:
-    • "break" — insert a blank spacer line
-    • { "type": <field>, "key": <label>, ... } — render a module
-  - type: Matches the collectors listed below under Information Blocks.
-  - key: Optional label (set to "" for no label).
-  - keyColor: Optional color name (e.g., blue, bright_magenta).
-  - format: When type is "custom", print the string verbatim.
-
-Add, remove, or duplicate modules to customize your output. Mix in "break" strings wherever you want spacing.
-
-──────────────────────────────────────────────
-✏️  Edit config.jsonc in your favorite text editor. Inline comments explain each option in detail.
-        "#
-    );
+    print!("{}", render_options_reference());
 }
 
 #[cfg(test)]
