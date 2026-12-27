@@ -29,6 +29,8 @@ complete -c infors -l battery-display
 complete -c infors -l disk-display
 complete -c infors -l disk-subtitle
 complete -c infors -l disk-path
+complete -c infors -l layout
+complete -c infors -l columns
 complete -c infors -l memory-unit
 complete -c infors -l packages
 complete -c infors -l package-managers

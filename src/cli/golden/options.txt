@@ -37,6 +37,8 @@
   --cpu-temp-unit <unit>   CPU temperature unit (C, F, off)
   --only <list>            Render only listed modules (comma-separated)
   --hide <list>            Hide listed modules (comma-separated)
+  --layout <mode>          Layout mode (side-by-side, stacked, columns)
+  --columns <n>            Number of columns for --layout columns (0 = auto)
 
   --memory-percent / --no-memory-percent
   --cpu-show-temp   / --no-cpu-show-temp
