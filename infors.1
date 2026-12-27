@@ -228,15 +228,17 @@ Choose the image logo protocol: \f[CR]auto\f[R],
 .P
 .PD
 Use a color theme for this run: a bundled one (for example
-\f[CR]nord\f[R] or \f[CR]catppuccin\-mocha\f[R]) or one from the
-themes directory.
+\f[CR]nord\f[R] or \f[CR]catppuccin\-mocha\f[R]),
+\f[CR]auto\f[R] from the terminal palette, or one from the themes
+directory.
 .IP \[bu] 2
 \f[CR]\-\-list\-themes\f[R]
 .PD 0
 .P
 .PD
 List every theme with a preview swatch line and its source
-(\f[CR]bundled\f[R] or \f[CR]user\f[R]), then exit.
+(\f[CR]auto\f[R], \f[CR]bundled\f[R] or \f[CR]user\f[R]), then
+exit.
 .IP \[bu] 2
 \f[CR]\-\-no\-theme\f[R]
 .PD 0
@@ -447,7 +449,8 @@ JSONC keeps comments intact so every option is documented in place.
 Edit the file to adjust appearance, enabled modules, spacing, or output
 order.
 .SS THEMES
-infors ships nine palettes and loads more from a themes directory:
+infors ships nine bundled palettes plus \f[CR]auto\f[R] from the
+terminal palette, and loads more from a themes directory:
 .IP \[bu] 2
 Linux / BSD: \f[CR]$XDG_CONFIG_HOME/infors/themes\f[R] (usually
 \f[CR]\[ti]/.config/infors/themes\f[R])
@@ -474,8 +477,8 @@ Precedence, highest first: \f[CR]\-\-no\-theme\f[R],
 \f[CR]\-\-theme <NAME>\f[R], the config \f[CR]theme\f[R] key, then
 \f[CR]default\f[R].
 A user file shadows a bundled theme with the same name.
-\f[CR]\-\-list\-themes\f[R] marks every row \f[CR]bundled\f[R] or
-\f[CR]user\f[R].
+\f[CR]\-\-list\-themes\f[R] marks every row \f[CR]auto\f[R],
+\f[CR]bundled\f[R] or \f[CR]user\f[R].
 An omitted color falls back to the default palette with one warning on
 stderr, and a file that is not UTF\-8, is not valid JSONC, or has a
 wrongly typed field is reported with its file name, field and expected

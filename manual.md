@@ -90,7 +90,7 @@
 - Rich ASCII art support with distro detection and custom artwork.
 - Tracks packages, shell, GPU, DE/WM, theme, and more per platform.
 - Commented configuration file shipped in human-readable JSONC format.
-- Works on Linux, Windows, macOS and FreeBSD with feature-aware fallbacks (see [Supported platforms](#supported-platforms)). Windows binaries are not released; install the Linux build inside WSL or build from source.
+- Works on Linux, Windows, macOS and FreeBSD with feature-aware fallbacks (see [Supported platforms](#supported-platforms)). New releases do not ship Windows binaries (the v2.0.0 and v2.1.0 releases still carry Windows assets); install the Linux build inside WSL or build from source.
 - Plays nicely in scripts, status bars, and login shells.
 
 
@@ -649,7 +649,7 @@ Combine with other tools:
   | `--os-age <mode>` | `--os-age full` | Set OS age shorthand (same accepted values as uptime). |
   | `--distro-display <mode>` | `--distro-display name_model_arch` | Adjust distro detail level. |
   | `--cpu-temp-unit <unit>` | `--cpu-temp-unit off` | Choose `C`, `F`, or disable CPU temperature output. |
-  | `--theme <name>` | `--theme nord` | Use a bundled or user color theme for this run. |
+  | `--theme <name>` | `--theme nord` | Use a bundled, user or `auto` color theme for this run. |
   | `--list-themes` | `--list-themes` | Preview every theme with its source and a swatch line. |
   | `--no-theme` | `--no-theme` | Ignore config/CLI themes and use the built-in default. |
 
@@ -708,8 +708,9 @@ infors thrives on personalization. Since configs are regular text files, you can
 ### Themes
 
 infors bundles nine named palettes that recolor labels, values, separators, and the ASCII logo as
-one unit. Themes are self-contained: each one defines a title, label, value, accent, key,
-separator, error and warn color, plus eight slots for the logo.
+one unit, plus `auto`, which derives a palette from the terminal. Themes are self-contained: each
+one defines a title, label, value, accent, key, separator, error and warn color, plus eight slots
+for the logo.
 
 - `default` — terminal colors from the distro palette; identical to releases before themes.
 - `catppuccin-mocha`, `catppuccin-latte`

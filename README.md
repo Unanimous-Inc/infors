@@ -28,16 +28,17 @@ desktop, battery — next to an ASCII or image logo, in one screen of terminal o
 `fastfetch` and `neofetch` cover, as a single Rust binary rather than a shell script calling a dozen
 system tools.
 
-- **Nine bundled colour themes, plus your own.** `--theme nord` picks one, `--list-themes` previews
-  them all, and any `*.jsonc` file in `~/.config/infors/themes` becomes a theme — labels, values,
-  separators and the logo recolour together.
+- **Nine bundled colour themes, plus `auto` and your own.** `--theme nord` picks one, `--theme auto`
+  derives one from the terminal palette, `--list-themes` previews them all, and any `*.jsonc` file in
+  `~/.config/infors/themes` becomes a theme — labels, values, separators and the logo recolour
+  together.
 - **53 distributions** detected from `/etc/os-release` (with `lsb-release`, OpenWrt and Termux
   fallbacks), each with its own logo, including the Ubuntu flavours, Mint, Pop!_OS, Kali, the RHEL
   family, openSUSE, Alpine, NixOS, Gentoo, Void and SteamOS.
 - **Linux, Windows, macOS and FreeBSD backends** built on each platform's own APIs — registry and
   DXGI on Windows, `sw_vers`/`pmset` on macOS, `pciconf`/`sysctl` on FreeBSD. FreeBSD is not built
   or tested in CI, because GitHub hosts no FreeBSD runner.
-- **One 1.3 MB binary** on x86_64 Linux, with no daemon and no service to run; the JSONC config is
+- **One 1.5 MB binary** on x86_64 Linux, with no daemon and no service to run; the JSONC config is
   generated on first run and validated with `infors config check`.
 - **Six shell completions** — bash, zsh, fish, PowerShell, Nushell and Elvish — generated from the
   same option table that renders `--help`.
@@ -92,7 +93,8 @@ tar -xzf infors-2.1.0-linux-x86_64.tar.gz
 
 ### Windows: install through WSL
 
-infors does not publish Windows binaries. On Windows, install the Linux build inside
+New infors releases do not publish Windows binaries; the already-published v2.0.0 and v2.1.0
+releases still carry Windows assets. On Windows, install the Linux build inside
 [WSL](https://learn.microsoft.com/windows/wsl/): use one of the Linux packages above in your WSL
 distribution, and the `wsl` extra module reports the Windows build behind it (for example
 `Windows 11 build 22631 (WSL 2)`).
@@ -119,8 +121,8 @@ brew install --formula ./Formula/infors.rb
 ```
 
 There is no published Homebrew tap or `brew install infors` yet. The winget manifest under
-`packaging/winget/` is a template only: infors does not publish Windows binaries, and Windows users
-install through WSL as above.
+`packaging/winget/` is a template only: new releases do not publish Windows binaries (the v2.0.0 and
+v2.1.0 releases still carry Windows assets), and Windows users install through WSL as above.
 
 ### Build from source
 
@@ -244,7 +246,7 @@ Head over to the [issues](https://github.com/Unanimous-Inc/infors/issues)!
 - 📦 Detects installed packages, shell, GPU, DE/WM, and more
 - 🖼️ Custom ASCII art support and override via config, plus image logos through the kitty graphics and sixel protocols
 - 🎨 Supports theme-based color profiles (`ascii_colors=distro`, etc.)
-- 🎨 Nine bundled color themes plus your own `themes/*.jsonc` files via `--theme <name>` and `--list-themes` — labels, values, and the logo recolor together
+- 🎨 Nine bundled color themes plus `auto` from the terminal palette and your own `themes/*.jsonc` files via `--theme <name>` and `--list-themes` — labels, values, and the logo recolor together
 - 🔌 Single JSONC config: `~/.config/infors/config.jsonc`
 - 🧵 Accepts piped ASCII input — use `fortune | cowsay | infors` for dynamic text logos
 - 🍩 `--donut` easter egg: spin your ASCII logo as a 3D donut in the terminal
@@ -277,8 +279,9 @@ Platform notes:
 
 ## 🎨 Themes
 
-infors ships nine color themes that recolor labels, values, separators, and the ASCII logo
-together, so a whole layout can match your desktop instead of only the logo palette.
+infors ships nine bundled color themes that recolor labels, values, separators, and the ASCII logo
+together, so a whole layout can match your desktop instead of only the logo palette. `--theme auto`
+builds one from the terminal's own palette.
 
 ```bash
 infors --list-themes           # preview every theme, marked auto, bundled or user
@@ -397,7 +400,7 @@ colors stay readable. `assets/example-theme.jsonc` is a fully commented starting
 - **Broken files.** A file that is not UTF-8, is not valid JSONC, or has a field with the wrong type
   is reported with the file name, the field and the expected type, then skipped; asking for that
   theme falls back to `default` instead of aborting the run.
-- **Source column.** `--list-themes` marks every row `bundled` or `user`, and the name and swatch
+- **Source column.** `--list-themes` marks every row `auto`, `bundled` or `user`, and the name and swatch
   columns stay aligned.
 
 ---
@@ -409,7 +412,7 @@ colors stay readable. `assets/example-theme.jsonc` is a fully commented starting
 | Debian / Ubuntu | `.deb` (x86_64, aarch64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
 | Fedora / RHEL / CentOS | `.rpm` (x86_64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
 | Other Linux | `.tar.gz` (x86_64, aarch64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
-| Windows | WSL only — no Windows binary is released; winget template in `packaging/winget/` | See [Windows: install through WSL](#windows-install-through-wsl) |
+| Windows | WSL only — new releases ship no Windows binary (v2.0.0/v2.1.0 assets remain); winget template in `packaging/winget/` | See [Windows: install through WSL](#windows-install-through-wsl) |
 | Any (Rust) | crates.io `infors` | [crates.io](https://crates.io/crates/infors) |
 | Arch Linux | PKGBUILD in this repository | [PKGBUILD](PKGBUILD) (no AUR package yet) |
 | macOS | Homebrew | `Formula/infors.rb` in repo — not in a tap yet |
