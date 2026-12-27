@@ -61,9 +61,11 @@ Every release also publishes prebuilt binaries on the
 | Windows | None — install the Linux build inside [WSL](https://learn.microsoft.com/windows/wsl/); see [Windows: install through WSL](#windows-install-through-wsl) |
 
 Homebrew and winget are **not published yet**, and there is no AUR package: there is no
-`brew install infors`, `winget install infors` or `yay -S infors` to point at today. Arch users
-can build from the PKGBUILD in this repository (see Arch Linux below); macOS users run
-`cargo install infors`. Per-platform commands follow.
+`brew install infors`, `winget install infors` or `yay -S infors` to point at today. The packaging
+files are prepared in the repository ([`PKGBUILD`](PKGBUILD), [`Formula/infors.rb`](Formula/infors.rb),
+[`packaging/winget/`](packaging/winget/)); see [packaging/README.md](packaging/README.md). Arch users
+can build from the PKGBUILD in this repository (see Arch Linux below); macOS users can build from
+the formula or run `cargo install infors`. Per-platform commands follow.
 
 ### Debian / Ubuntu (`.deb`)
 
@@ -95,9 +97,10 @@ infors does not publish Windows binaries. On Windows, install the Linux build in
 distribution, and the `wsl` extra module reports the Windows build behind it (for example
 `Windows 11 build 22631 (WSL 2)`).
 
-### Arch Linux: build from the PKGBUILD
+### Arch Linux: PKGBUILD prepared, not in the AUR yet
 
-There is no AUR package yet, so `yay -S infors` will fail. The repository carries a PKGBUILD:
+The repository carries a `PKGBUILD` with the `v2.1.0` tarball hash, so Arch users can build and
+install it with `makepkg`:
 
 ```bash
 git clone https://github.com/Unanimous-Inc/infors.git
@@ -105,13 +108,19 @@ cd infors
 makepkg -si
 ```
 
-You can also use the prebuilt tarball above, `cargo install infors`, or build from source. Arch is
-a first-class target in the platform table; only the AUR publication is missing.
+There is no AUR package yet, so `yay -S infors` will not find one until the PKGBUILD is submitted.
 
-### macOS: no Homebrew formula or winget manifest yet
+### macOS: Homebrew formula prepared, not in a tap yet
 
-There is no Homebrew formula and no winget manifest either. macOS users run `cargo install infors`,
-and Windows users install through WSL as above.
+`Formula/infors.rb` builds the crate from source on both Intel and Apple Silicon:
+
+```bash
+brew install --formula ./Formula/infors.rb
+```
+
+There is no published Homebrew tap or `brew install infors` yet. The winget manifest under
+`packaging/winget/` is a template only: infors does not publish Windows binaries, and Windows users
+install through WSL as above.
 
 ### Build from source
 
@@ -197,8 +206,8 @@ Head over to the [issues](https://github.com/Unanimous-Inc/infors/issues)!
     - [Fedora / RHEL / CentOS (`.rpm`)](#fedora--rhel--centos-rpm)
     - [Other Linux distributions (`.tar.gz`)](#other-linux-distributions-targz)
     - [Windows: install through WSL](#windows-install-through-wsl)
-    - [Arch Linux: build from the PKGBUILD](#arch-linux-build-from-the-pkgbuild)
-    - [macOS: no Homebrew formula or winget manifest yet](#macos-no-homebrew-formula-or-winget-manifest-yet)
+    - [Arch Linux: PKGBUILD prepared, not in the AUR yet](#arch-linux-pkgbuild-prepared-not-in-the-aur-yet)
+    - [macOS: Homebrew formula prepared, not in a tap yet](#macos-homebrew-formula-prepared-not-in-a-tap-yet)
     - [Build from source](#build-from-source)
     - [Other ways to install](#other-ways-to-install)
       - [Nix (flake)](#nix-flake)
@@ -393,10 +402,10 @@ colors stay readable. `assets/example-theme.jsonc` is a fully commented starting
 | Debian / Ubuntu | `.deb` (x86_64, aarch64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
 | Fedora / RHEL / CentOS | `.rpm` (x86_64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
 | Other Linux | `.tar.gz` (x86_64, aarch64) | [Releases](https://github.com/Unanimous-Inc/infors/releases) |
-| Windows | WSL only — no Windows binary is released | See [Windows: install through WSL](#windows-install-through-wsl) |
+| Windows | WSL only — no Windows binary is released; winget template in `packaging/winget/` | See [Windows: install through WSL](#windows-install-through-wsl) |
 | Any (Rust) | crates.io `infors` | [crates.io](https://crates.io/crates/infors) |
 | Arch Linux | PKGBUILD in this repository | [PKGBUILD](PKGBUILD) (no AUR package yet) |
-| macOS | Homebrew | ⚠️ not published yet |
+| macOS | Homebrew | `Formula/infors.rb` in repo — not in a tap yet |
 
 ---
 

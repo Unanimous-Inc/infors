@@ -14,8 +14,19 @@ provides=("${_pkgname}")
 conflicts=("${_pkgname}")
 depends=('libx11' 'libxrandr' 'glibc' 'gcc-libs')
 makedepends=('rust' 'cargo')
+optdepends=(
+  'pciutils: GPU detection'
+  'xorg-xrandr: display resolution and refresh rate'
+  'xorg-xprop: window manager detection'
+  'gsettings-desktop-schemas: desktop theme, icons, font and wallpaper detection'
+  'xfconf: Xfce theme, icons, font and wallpaper detection'
+  'libpulse: audio server detection'
+  'iw: Wi-Fi SSID detection'
+  'networkmanager: Wi-Fi and VPN detection'
+  'curl: public IP lookup (--public-ip)'
+)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('556c9886a23b4c6fc2a26dd28a6c14906dfe50448bf8871d87ada6efce7b539e')
 
 build() {
   cd "$srcdir/$pkgname-$pkgver"

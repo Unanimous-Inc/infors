@@ -13,6 +13,12 @@ All notable changes to infors are documented here. The format follows
   reports the public address. `public_ip` makes an outbound HTTPS request, so it stays disabled
   until the new `public_ip` flag is set or `--public-ip` is passed; without it the module renders
   `Unknown` and no request is made.
+- Packaging files prepared in-repo: the root `PKGBUILD` now pins the `v2.1.0` tarball hash and
+  lists optional helpers, `Formula/infors.rb` builds the crate from source on macOS (Intel and
+  Apple Silicon) and Linuxbrew, and `packaging/winget/` carries a winget manifest template that
+  stays unpublished while no Windows binary is shipped. `packaging/README.md` records the
+  publishing checklist. The man page (`infors.1`) is installed by the PKGBUILD, the formula and
+  the RPM spec.
 - CI now has a Linux `nix` job that builds `flake.nix` with `nix build`, so the flake is checked on
   every push and pull request instead of drifting.
 

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+# Template only: see packaging/winget/README.md.
+PackageIdentifier: Unanimous.Infors
+PackageVersion: 2.1.0
+PackageLocale: en-US
+Publisher: Unanimous Inc
+PublisherUrl: https://github.com/Unanimous-Inc
+PublisherSupportUrl: https://github.com/Unanimous-Inc/infors/issues
+PackageName: infors
+PackageUrl: https://github.com/Unanimous-Inc/infors
+License: MIT
+LicenseUrl: https://github.com/Unanimous-Inc/infors/blob/main/LICENSE
+ShortDescription: Fast, minimal, customizable system info tool in Rust
+Description: infors prints distro, kernel, CPU, GPU, memory, disks, shell, desktop and battery information next to an ASCII or image logo, with JSON, Markdown, HTML and YAML output.
+Moniker: infors
+Tags:
+  - neofetch
+  - fastfetch
+  - system-information
+  - terminal
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0
