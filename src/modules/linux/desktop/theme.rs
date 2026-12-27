@@ -1,4 +1,6 @@
-use std::{env, fs, process::Command};
+use std::{env, fs, process::Command, time::Duration};
+
+use crate::modules::cmd;
 
 pub fn get_theme(de: Option<&str>) -> Option<String> {
     env::var_os("DISPLAY")?;
@@ -30,10 +32,10 @@ pub fn get_theme(de: Option<&str>) -> Option<String> {
     }
 
     // GTK3: via gsettings
-    if let Ok(output) = Command::new("gsettings")
-        .args(["get", "org.gnome.desktop.interface", "gtk-theme"])
-        .output()
-        && output.status.success()
+    if let Some(output) = cmd::output(
+        Command::new("gsettings").args(["get", "org.gnome.desktop.interface", "gtk-theme"]),
+        Duration::from_millis(800),
+    ) && output.status.success()
     {
         let val = String::from_utf8_lossy(&output.stdout)
             .trim()
