@@ -1142,6 +1142,21 @@ mod tests {
     }
 
     #[test]
+    fn parses_macos_swap_fields() {
+        let output = "total = 2048.00M  used = 512.00M  free = 1536.00M  (encrypted)";
+        assert_eq!(
+            parse_swap_field(output, "total ="),
+            Some(2048 * 1024 * 1024)
+        );
+        assert_eq!(parse_swap_field(output, "used ="), Some(512 * 1024 * 1024));
+        assert_eq!(parse_swap_field(output, "missing ="), None);
+        assert_eq!(
+            parse_swap_field("total = 1024.00 M", "total ="),
+            Some(1024 * 1024 * 1024)
+        );
+    }
+
+    #[test]
     fn formats_human_sizes() {
         assert_eq!(human_size(512), "512 B");
         assert_eq!(human_size(1024), "1.0 KiB");
