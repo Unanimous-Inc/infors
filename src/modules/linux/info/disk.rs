@@ -1,6 +1,8 @@
 use std::process::Command;
+use std::time::Duration;
 
 use crate::modules::{
+    cmd,
     enums::{DiskDisplay, DiskSubtitle},
     utils::get_bar,
 };
@@ -22,7 +24,7 @@ pub fn get_disks(
     let mut args: Vec<&str> = vec!["-P", "-h"];
     args.extend(mount_points.iter().map(String::as_str));
 
-    let output = Command::new("df").args(args).output().ok()?;
+    let output = cmd::output(Command::new("df").args(args), Duration::from_millis(1000))?;
     let stdout = String::from_utf8_lossy(&output.stdout);
 
     Some(parse_disk_output(&stdout, subtitle_mode, display_mode))
