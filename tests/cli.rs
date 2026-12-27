@@ -1530,3 +1530,139 @@ fn layout_modes_arrange_the_output() {
     let bad_columns = sandbox.run(&["--no-config", "--columns", "many"]);
     assert_failure(&bad_columns);
 }
+
+const TINY_PNG: &[u8] = &[
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 2, 8, 6, 0,
+    0, 0, 114, 182, 13, 36, 0, 0, 0, 19, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31, 12,
+    25, 24, 254, 131, 1, 0, 73, 200, 9, 247, 20, 99, 50, 157, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66,
+    96, 130,
+];
+
+fn tiny_ppm() -> Vec<u8> {
+    let mut ppm = b"P6\n2 2\n255\n".to_vec();
+    ppm.extend_from_slice(&[255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255]);
+    ppm
+}
+
+#[test]
+fn image_logos_render_through_kitty_and_sixel() {
+    let sandbox = Sandbox::new("image-logos");
+    let png = sandbox.root().join("logo.png");
+    std::fs::write(&png, TINY_PNG).expect("write PNG fixture");
+    let ppm = sandbox.root().join("logo.ppm");
+    std::fs::write(&ppm, tiny_ppm()).expect("write PPM fixture");
+    let png = png.to_string_lossy().into_owned();
+    let ppm = ppm.to_string_lossy().into_owned();
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "distro",
+        "--logo-image",
+        &png,
+        "--logo-protocol",
+        "kitty",
+    ]);
+    assert_success(&output);
+    let rendered = stdout(&output);
+    assert!(
+        rendered.contains("\x1b_Ga=T,f=100"),
+        "kitty protocol was not emitted: {rendered:?}"
+    );
+    assert!(
+        rendered.contains("\x1b\\"),
+        "kitty sequence is unterminated"
+    );
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "distro",
+        "--logo-image",
+        &ppm,
+        "--logo-protocol",
+        "sixel",
+    ]);
+    assert_success(&output);
+    let rendered = stdout(&output);
+    assert!(
+        rendered.contains("\x1bPq"),
+        "sixel protocol was not emitted: {rendered:?}"
+    );
+    assert!(
+        rendered.contains("\x1b\\"),
+        "sixel sequence is unterminated"
+    );
+
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "distro",
+        "--logo-image",
+        &png,
+        "--logo-protocol",
+        "ascii",
+    ]);
+    assert_success(&output);
+    let rendered = stdout(&output);
+    assert!(
+        !rendered.contains("\x1b_G"),
+        "ascii mode emitted kitty graphics"
+    );
+    assert!(!rendered.contains("\x1bPq"), "ascii mode emitted sixel");
+
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "distro",
+        "--logo-image",
+        &png,
+    ]);
+    assert_success(&output);
+    let rendered = stdout(&output);
+    assert!(
+        !rendered.contains("\x1b_G") && !rendered.contains("\x1bPq"),
+        "auto mode in a pipe must fall back to ASCII"
+    );
+}
+
+#[test]
+fn image_logo_errors_are_usage_errors() {
+    let sandbox = Sandbox::new("image-logo-errors");
+    let png = sandbox.root().join("logo.png");
+    std::fs::write(&png, TINY_PNG).expect("write PNG fixture");
+    let png = png.to_string_lossy().into_owned();
+
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--logo-image",
+        "/nonexistent/infors-logo.png",
+    ]);
+    assert_failure(&output);
+
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--logo-image",
+        &png,
+        "--logo-protocol",
+        "bogus",
+    ]);
+    assert_failure(&output);
+
+    let bad = sandbox.root().join("bad.png");
+    std::fs::write(&bad, b"not an image").expect("write bad fixture");
+    let bad = bad.to_string_lossy().into_owned();
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--logo-image",
+        &bad,
+        "--logo-protocol",
+        "sixel",
+    ]);
+    assert_failure(&output);
+}
