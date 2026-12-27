@@ -285,10 +285,13 @@ builds one from the terminal's own palette.
 
 ```bash
 infors --list-themes           # preview every theme, marked auto, bundled or user
+infors --list-themes --json    # the same list as JSON: name, source, description, palette
 infors --theme nord            # use a theme for this run
 infors --theme auto            # derive a theme from the terminal palette
 infors --no-theme              # ignore config/CLI themes, use the built-in default
 ```
+
+`--list-themes --json` (or `--json --list-themes`) prints `{"themes": [...]}` with each theme's `name`, `source` (`auto`, `bundled` or `user`), `description` and `palette` (an object with the eight roles and the eight `ascii` slots, or `null` for `auto` and `default`).
 
 Bundled themes: `default`, `catppuccin-mocha`, `catppuccin-latte`, `gruvbox-dark`, `nord`,
 `tokyo-night`, `dracula`, `solarized-dark`, `monochrome`.
@@ -613,9 +616,9 @@ All entries are also listed under `infors config --help`, and every script from 
 Need a temporary tweak for screenshots or testing? infors now mirrors most `flags` settings on the CLI so you can adjust the output without touching `config.jsonc`.
 
 - `--config <path>` loads an alternate JSONC file. `--no-config` ignores files altogether and runs with the built-in defaults.
-- `--json` prints the collected system information as JSON for scripts and status bars; `--format markdown`, `--format html` and `--format yaml` render the same layout rows as a Markdown table, a self-contained HTML page or a YAML mapping.
+- `--json` prints the collected system information as JSON for scripts and status bars; `--format markdown`, `--format html` and `--format yaml` render the same layout rows as a Markdown table, a self-contained HTML page or a YAML mapping. `--json` (or `--format json`) also works on `infors config`, `infors cache`, `--list-themes` and `--list-modules`.
 - `--no-color` (or `--plain`) disables ANSI colors; the `NO_COLOR` environment variable is honored too.
-- `--modules cpu,memory,disk` composes a layout on the fly, `--list-modules` shows every valid name, and `--completions <shell>` prints completions for bash, zsh, fish, powershell, nushell or elvish.
+- `--modules cpu,memory,disk` composes a layout on the fly, `--list-modules` shows every valid name (`--list-modules --json` prints `{"modules": [...]}`), and `--completions <shell>` prints completions for bash, zsh, fish, powershell, nushell or elvish.
 - `--disk-path /,/home` limits the disk module to specific mount points.
 - ASCII controls: `--ascii_distro <name>`, `--ascii_colors <list>`, `--custom_ascii_path <file>`, and `--color-blocks <glyph>`.
 - Image logos: `--logo-image <path>` renders a PNG or PPM logo through the kitty graphics or sixel protocol; `--logo-protocol <auto|kitty|sixel|ascii>` overrides detection.
