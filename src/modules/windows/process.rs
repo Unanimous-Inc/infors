@@ -61,7 +61,8 @@ fn enumerate_processes_lower() -> Vec<String> {
 }
 
 fn enumerate_processes_via_tasklist_lower() -> Vec<String> {
-    let Some(output) = cmd::output(Command::new("tasklist"), Duration::from_millis(1000)) else {
+    let mut command = Command::new("tasklist");
+    let Some(output) = cmd::output(&mut command, Duration::from_millis(1000)) else {
         return Vec::new();
     };
     if !output.status.success() {

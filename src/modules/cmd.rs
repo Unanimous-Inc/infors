@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 ///
 /// The child is reaped on every path, so no zombie is left behind when the
 /// deadline fires.
-pub fn output(mut command: Command, timeout: Duration) -> Option<Output> {
+pub fn output(command: &mut Command, timeout: Duration) -> Option<Output> {
     command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -46,7 +46,7 @@ pub fn run(program: &str, args: &[&str], timeout: Duration) -> Option<String> {
     let mut command = Command::new(program);
     command.args(args);
 
-    let output = output(command, timeout)?;
+    let output = output(&mut command, timeout)?;
     if !output.status.success() {
         return None;
     }

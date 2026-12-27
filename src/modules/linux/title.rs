@@ -66,7 +66,7 @@ fn get_hostname(fqdn: bool) -> String {
         }
     }
 
-    if let Some(out) = cmd::output(Command::new("hostname"), Duration::from_millis(500))
+    if let Some(out) = cmd::output(&mut Command::new("hostname"), Duration::from_millis(500))
         && out.status.success()
     {
         let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
