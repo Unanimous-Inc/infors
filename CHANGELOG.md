@@ -19,6 +19,8 @@ All notable changes to infors are documented here. The format follows
   stays unpublished while no Windows binary is shipped. `packaging/README.md` records the
   publishing checklist. The man page (`infors.1`) is installed by the PKGBUILD, the formula and
   the RPM spec.
+- The `processes` extra module reports the number of running processes, joining the existing
+  `load`, `users` and `swap` system modules.
 - CI now has a Linux `nix` job that builds `flake.nix` with `nix build`, so the flake is checked on
   every push and pull request instead of drifting.
 
