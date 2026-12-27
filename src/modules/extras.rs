@@ -162,6 +162,11 @@ pub static EXTRA_MODULES: &[ExtraModule] = &[
         label: "Wallpaper",
         collect: wallpaper,
     },
+    ExtraModule {
+        name: "editor",
+        label: "Editor",
+        collect: editor,
+    },
 ];
 
 /// Extra modules slow enough to be worth caching. Their collector name doubles
@@ -1384,6 +1389,24 @@ fn parse_reg_wallpaper(output: &str) -> Option<String> {
             Some(path.to_string())
         }
     })
+}
+
+/// Editor from `$VISUAL` or `$EDITOR`.
+fn editor() -> Option<String> {
+    editor_from(
+        std::env::var("VISUAL").ok().as_deref(),
+        std::env::var("EDITOR").ok().as_deref(),
+    )
+}
+
+fn editor_from(visual: Option<&str>, editor: Option<&str>) -> Option<String> {
+    for value in [visual, editor].into_iter().flatten() {
+        let value = value.trim();
+        if !value.is_empty() {
+            return Some(value.to_string());
+        }
+    }
+    None
 }
 
 #[cfg(test)]
