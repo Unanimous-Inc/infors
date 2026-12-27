@@ -36,11 +36,15 @@
       "description": "Optional ASCII logo overrides.",
       "properties": {
         "type": {
-          "enum": ["auto", "file"]
+          "enum": ["auto", "file", "image"]
         },
         "source": {
           "type": "string",
-          "description": "Logo file path, used when type is \"file\"."
+          "description": "Logo file path, used when type is \"file\" or \"image\"."
+        },
+        "protocol": {
+          "enum": ["auto", "kitty", "sixel", "ascii"],
+          "description": "Graphics protocol for image logos. \"auto\" detects kitty and sixel terminals; \"ascii\" falls back to the text logo."
         },
         "padding": {
           "type": "object",

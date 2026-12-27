@@ -161,10 +161,11 @@ pub const DEFAULT_CONFIG: &str = r#"// ===============================
         "max_bytes": 1048576
     },
 
-    // Optional logo overrides: custom ASCII source and spacing.
+    // Optional logo overrides: custom ASCII source and spacing, or an image logo.
     // "logo": {
-    //     "type": "file",
+    //     "type": "file", // "auto", "file" or "image"
     //     "source": "~/.config/infors/logo.txt",
+    //     "protocol": "auto", // "auto", "kitty", "sixel" or "ascii" (image logos)
     //     "padding": { "top": 0, "right": 4, "left": 0 }
     // },
 
