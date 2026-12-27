@@ -57,6 +57,10 @@ All notable changes to infors are documented here. The format follows
 
 ### Fixed
 
+- Every external command the Linux and Windows collectors run is now time-boxed through the shared
+  bounded runner, so a wedged `gsettings`, `xprop`, `lspci`, `df`, `stat`, `ps`, `tasklist`,
+  `powershell` or `cmd` probe can no longer hang `infors`; the README's time-boxing claim now holds
+  for every platform.
 - `--donut` now shows the distro logo instead of a generic shaded ring. The ASCII logo is rasterised
   once per run into an ink mask and that mask drives the brightness, so Arch's "A", Debian's swirl and
   NixOS's lambda read as silhouettes while the logo turns in 3D over the spinning torus.
