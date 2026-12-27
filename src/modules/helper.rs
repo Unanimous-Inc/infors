@@ -41,8 +41,11 @@ impl CliOverrides {
 ///
 /// Exits early with `Err(code)` when a flag performs an action such as
 /// `--help` (code `0`) or reports a usage error (code `1`).
-pub fn handle_args<I: Iterator<Item = String>>(mut args: I) -> Result<CliOverrides, i32> {
+pub fn handle_args<I: Iterator<Item = String>>(args: I) -> Result<CliOverrides, i32> {
+    let args: Vec<String> = args.collect();
+    let json_requested = args_request_json(&args);
     let mut overrides = CliOverrides::default();
+    let mut args = args.into_iter();
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -59,8 +62,17 @@ pub fn handle_args<I: Iterator<Item = String>>(mut args: I) -> Result<CliOverrid
                 return Err(0);
             }
             "--list-modules" => {
-                for name in crate::core::module_names() {
-                    println!("{name}");
+                if json_requested {
+                    print!(
+                        "{}",
+                        crate::formats::render_json(&serde_json::json!({
+                            "modules": crate::core::module_names(),
+                        }))
+                    );
+                } else {
+                    for name in crate::core::module_names() {
+                        println!("{name}");
+                    }
                 }
                 return Err(0);
             }
@@ -383,6 +395,37 @@ pub fn handle_args<I: Iterator<Item = String>>(mut args: I) -> Result<CliOverrid
     }
 
     Ok(overrides)
+}
+
+/// True when the parsed overrides ask for JSON output, either with `--json`
+/// or with `--format json`.
+pub fn wants_json(overrides: &CliOverrides) -> bool {
+    overrides.json || overrides.format.as_deref() == Some("json")
+}
+
+/// True when the raw argument list asks for JSON output, regardless of where
+/// `--json` or `--format json` sits relative to a list flag such as
+/// `--list-modules` or `--list-themes`.
+fn args_request_json(args: &[String]) -> bool {
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
+        match arg.as_str() {
+            "--json" => return true,
+            "--format" => {
+                if iter
+                    .next()
+                    .is_some_and(|value| value.eq_ignore_ascii_case("json"))
+                {
+                    return true;
+                }
+            }
+            flag if VALUE_FLAGS.contains(&flag) => {
+                iter.next();
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Flags that consume the following argument as their value.
@@ -975,5 +1018,43 @@ mod tests {
             assert!(bash.contains(word), "bash completion missing {word}");
         }
         assert!(fish.contains("__fish_use_subcommand\" -a cache"));
+    }
+
+    #[test]
+    fn json_requests_are_detected_in_any_position() {
+        let args = |items: &[&str]| {
+            items
+                .iter()
+                .map(|item| item.to_string())
+                .collect::<Vec<_>>()
+        };
+        assert!(args_request_json(&args(&["--json", "--list-modules"])));
+        assert!(args_request_json(&args(&["--list-modules", "--json"])));
+        assert!(args_request_json(&args(&[
+            "--format",
+            "json",
+            "--list-themes"
+        ])));
+        assert!(args_request_json(&args(&[
+            "--list-themes",
+            "--format",
+            "JSON"
+        ])));
+        assert!(!args_request_json(&args(&["--list-modules"])));
+        assert!(!args_request_json(&args(&["--format", "markdown"])));
+        assert!(!args_request_json(&args(&["--config", "--json"])));
+    }
+
+    #[test]
+    fn wants_json_honors_both_spellings() {
+        let mut overrides = CliOverrides::default();
+        assert!(!wants_json(&overrides));
+        overrides.json = true;
+        assert!(wants_json(&overrides));
+        overrides.json = false;
+        overrides.format = Some("json".to_string());
+        assert!(wants_json(&overrides));
+        overrides.format = Some("markdown".to_string());
+        assert!(!wants_json(&overrides));
     }
 }
