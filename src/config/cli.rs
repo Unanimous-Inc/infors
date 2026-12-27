@@ -193,7 +193,7 @@ pub fn parse(
 pub fn run(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
     match command.action {
         Action::Path => {
-            print_path(command);
+            print_path(command, overrides);
             0
         }
         Action::Init => init(command),
@@ -210,15 +210,30 @@ pub fn run(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
     }
 }
 
-fn print_path(command: &ConfigCommand) {
+fn print_path(command: &ConfigCommand, overrides: &CliOverrides) {
     let path = active_config_path(command.config_path.as_deref());
-    if command.shell
-        && let Some(base) = path.parent().and_then(Path::parent)
-    {
-        println!(
-            "export XDG_CONFIG_HOME={}",
-            shell_quote(&base.display().to_string())
-        );
+    let shell_line = if command.shell {
+        path.parent().and_then(Path::parent).map(|base| {
+            format!(
+                "export XDG_CONFIG_HOME={}",
+                shell_quote(&base.display().to_string())
+            )
+        })
+    } else {
+        None
+    };
+
+    if wants_json(overrides) {
+        let mut value = serde_json::json!({ "path": path.display().to_string() });
+        if command.shell {
+            value["shell"] = serde_json::json!(shell_line);
+        }
+        print!("{}", crate::formats::render_json(&value));
+        return;
+    }
+
+    if let Some(line) = shell_line {
+        println!("{line}");
         return;
     }
     println!("{}", path.display());
