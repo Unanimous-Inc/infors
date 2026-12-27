@@ -1,8 +1,9 @@
 use std::fmt::Write;
 use std::fs;
 use std::process::Command;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use crate::modules::cmd;
 use crate::modules::enums::OsAgeShorthand;
 
 /// Returns the OS "age" (time since root FS creation/install) formatted per shorthand.
@@ -34,7 +35,10 @@ fn read_install_epoch_seconds() -> Option<u64> {
     }
 
     // Fallback: Linux `stat` birth time for `/`
-    let out = Command::new("stat").args(["-c", "%W", "/"]).output().ok()?;
+    let out = cmd::output(
+        Command::new("stat").args(["-c", "%W", "/"]),
+        Duration::from_millis(800),
+    )?;
 
     if !out.status.success() {
         return None;
