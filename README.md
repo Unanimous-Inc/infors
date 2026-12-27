@@ -281,8 +281,9 @@ infors ships nine color themes that recolor labels, values, separators, and the 
 together, so a whole layout can match your desktop instead of only the logo palette.
 
 ```bash
-infors --list-themes           # preview every theme, marked bundled or user
+infors --list-themes           # preview every theme, marked auto, bundled or user
 infors --theme nord            # use a theme for this run
+infors --theme auto            # derive a theme from the terminal palette
 infors --no-theme              # ignore config/CLI themes, use the built-in default
 ```
 
@@ -300,6 +301,12 @@ Set a theme permanently with the top-level `theme` key in `config.jsonc`:
 
 Order of precedence, highest first: `--no-theme`, `--theme <name>`, the config `theme` key, then
 `default`. `default` is exactly the pre-theme behavior — terminal colors from the distro palette.
+
+`--theme auto` (or `"theme": "auto"` in the config) asks the terminal for its foreground, background
+and 16-colour palette with OSC 10/11/4 queries and builds a matching truecolor theme from them. It
+falls back to `COLORFGBG` when the terminal does not answer, and to `default` with a warning when no
+palette can be detected. `INFORS_TERMINAL_PALETTE` can supply a palette directly (for example
+`fg=#eeeeee;bg=#101010;4=#3366cc`) for scripts and terminals that cannot be queried.
 
 A theme supplies the ASCII palette only while `ascii_colors` stays `distro`. Any explicit
 `ascii_colors` value (a distro name or a list such as `"1,2,3,4"`) still wins for the logo, while
