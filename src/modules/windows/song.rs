@@ -1,6 +1,8 @@
 use crate::modules::windows::process::process_names_lower;
 use std::process::Command;
+use std::time::Duration;
 
+use crate::modules::cmd;
 use crate::modules::enums::SongInfo;
 
 pub fn get_song() -> Option<SongInfo> {
@@ -31,7 +33,10 @@ fn parse_song_output(output: &str) -> Option<SongInfo> {
 }
 
 fn run_powershell(cmd: &[&str]) -> Option<String> {
-    let output = Command::new(cmd[0]).args(&cmd[1..]).output().ok()?;
+    let output = cmd::output(
+        Command::new(cmd[0]).args(&cmd[1..]),
+        Duration::from_millis(1500),
+    )?;
     if !output.status.success() {
         return None;
     }
