@@ -105,7 +105,7 @@ pub const OPTIONS: &[CliOption] = &[
     with_short(
         opt(
             "--list-options",
-            "Show all available config options and values",
+            "Show every config option and its accepted values",
         ),
         "l",
     ),

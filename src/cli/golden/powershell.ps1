@@ -5,7 +5,7 @@ Register-ArgumentCompleter -Native -CommandName 'infors' -ScriptBlock {
     $descriptions = @{
         '--version' = 'Print version information and exit'
         '--help' = 'Show this help message and exit'
-        '--list-options' = 'Show all available config options and values'
+        '--list-options' = 'Show every config option and its accepted values'
         '--list-modules' = 'List every module name accepted in the layout'
         '--completions' = 'Print shell completions (bash, zsh, fish, powershell, nushell, elvish)'
         '--init' = 'Create the default config file in ~/.config/infors/'

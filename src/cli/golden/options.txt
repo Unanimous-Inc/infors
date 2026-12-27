@@ -2,7 +2,7 @@
   -h, --help               Show this help message and exit
   -i, --init               Create the default config file in ~/.config/infors/
   -r, --reinit             Reinitialize the config file to defaults
-  -l, --list-options       Show all available config options and values
+  -l, --list-options       Show every config option and its accepted values
       --config <path>      Load configuration from a custom file
       --no-config          Ignore config files and use built-in defaults
       --donut              Spin the ASCII logo as a 3D donut (Ctrl+C to exit)
