@@ -482,6 +482,15 @@ fn effective_config(
     if config.logo.is_none() {
         config.logo = Some(settings::Logo::default());
     }
+    if let Some(logo) = config.logo.as_mut() {
+        if let Some(path) = &overrides.logo_image {
+            logo.logo_type = Some("image".to_string());
+            logo.source = Some(path.clone());
+        }
+        if let Some(protocol) = &overrides.logo_protocol {
+            logo.protocol = Some(protocol.clone());
+        }
+    }
     if config.schema.is_none() {
         config.schema = Some(super::SCHEMA_URL.to_string());
     }

@@ -206,6 +206,16 @@ pub const OPTIONS: &[CliOption] = &[
         "Use ASCII art from the given file path",
     ),
     valued(
+        "--logo-image",
+        "<path>",
+        "Render an image logo (PNG or PPM) via kitty or sixel",
+    ),
+    valued(
+        "--logo-protocol",
+        "<mode>",
+        "Logo graphics protocol (auto, kitty, sixel, ascii)",
+    ),
+    valued(
         "--battery-display",
         "<mode>",
         "Battery output style (off, bar, infobar, barinfo)",
@@ -338,6 +348,8 @@ pub const HELP_GROUPS: &[HelpGroup] = &[
             HelpRow::Flag("--ascii_distro"),
             HelpRow::Flag("--ascii_colors"),
             HelpRow::Flag("--custom_ascii_path"),
+            HelpRow::Flag("--logo-image"),
+            HelpRow::Flag("--logo-protocol"),
         ],
     },
     HelpGroup {
