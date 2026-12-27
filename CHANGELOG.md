@@ -8,6 +8,9 @@ All notable changes to infors are documented here. The format follows
 
 ### Added
 
+- `--list-options --json` prints the configuration reference as JSON: `sections[].options[]` with
+  each option's `key`, `values` and `description`, for the `flags`, `cache`, `logo` and `modules`
+  sections.
 - `--json` (or `--format json`) now works on every `infors config` and `infors cache` action and
   on `--list-themes` and `--list-modules`. `config show --json` prints the effective config as
   plain JSON with no comment line, `config check --json` reports `ok`, flag and module counts,
@@ -64,6 +67,10 @@ All notable changes to infors are documented here. The format follows
 
 ### Fixed
 
+- `--list-options` now matches the shipped configuration: it lists `layout_mode`, `columns` and
+  `public_ip`, `logo.type = "image"`, `logo.source` for images and `logo.protocol`,
+  `cache.ttl_seconds.wsl`, and the `label`, `field` and `text` module aliases, and it no longer
+  advertises the unsupported `keyColor` module key.
 - Every external command the Linux and Windows collectors run is now time-boxed through the shared
   bounded runner, so a wedged `gsettings`, `xprop`, `lspci`, `df`, `stat`, `ps`, `tasklist`,
   `powershell` or `cmd` probe can no longer hang `infors`; the README's time-boxing claim now holds
