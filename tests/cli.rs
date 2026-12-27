@@ -2027,3 +2027,68 @@ fn list_modules_json_matches_the_plain_listing() {
         assert_eq!(modules, names);
     }
 }
+
+#[test]
+fn list_options_json_covers_the_reference_and_text_stays_readable() {
+    let sandbox = Sandbox::new("list-options-json");
+    let text = sandbox.run(&["--list-options"]);
+    assert_success(&text);
+    let body = stdout(&text);
+    for needle in [
+        "layout_mode",
+        "columns",
+        "public_ip",
+        "ttl_seconds.wsl",
+        "\"image\"",
+        "protocol",
+    ] {
+        assert!(
+            body.contains(needle),
+            "--list-options misses {needle}:\n{body}"
+        );
+    }
+    assert!(
+        !body.contains("keyColor"),
+        "keyColor is not a supported module key:\n{body}"
+    );
+
+    for args in [
+        vec!["--list-options", "--json"],
+        vec!["--json", "--list-options"],
+        vec!["--list-options", "--format", "json"],
+    ] {
+        let output = sandbox.run(&args);
+        assert_success(&output);
+        let json = stdout(&output);
+        assert!(
+            !json.contains('\u{1b}'),
+            "JSON must not contain ANSI escapes"
+        );
+        let parsed: serde_json::Value = serde_json::from_str(&json).expect("valid JSON");
+        let sections = parsed["sections"].as_array().expect("sections");
+        let names: Vec<&str> = sections
+            .iter()
+            .map(|section| section["name"].as_str().expect("name"))
+            .collect();
+        assert_eq!(names, ["flags", "cache", "logo", "modules"]);
+        let keys: Vec<&str> = sections
+            .iter()
+            .flat_map(|section| section["options"].as_array().expect("options"))
+            .map(|option| option["key"].as_str().expect("key"))
+            .collect();
+        for needle in [
+            "layout_mode",
+            "columns",
+            "public_ip",
+            "ttl_seconds.wsl",
+            "protocol",
+            "padding.top",
+            "label",
+            "field",
+            "text",
+        ] {
+            assert!(keys.contains(&needle), "JSON reference misses {needle}");
+        }
+        assert!(!json.contains("keyColor"));
+    }
+}
