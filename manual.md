@@ -543,6 +543,7 @@ These lightweight collectors can be inserted anywhere in the layout (see `infors
 | `terminal` | Terminal emulator and version |
 | `locale` | Message locale |
 | `timezone` | System timezone |
+| `time` | Current local date and time (`YYYY-MM-DD HH:MM:SS`) |
 | `board` | Motherboard vendor/model |
 | `bios` | Firmware version and date |
 | `boot_mode` | UEFI or legacy BIOS |
@@ -556,6 +557,9 @@ These lightweight collectors can be inserted anywhere in the layout (see `infors
 | `init` | Init system |
 | `display_server` | Wayland, X11 or Windows |
 | `font` | UI font |
+| `sound` | Audio server or sound card |
+| `wallpaper` | Current desktop wallpaper path |
+| `editor` | `$VISUAL` or `$EDITOR` |
 | `wsl` | Windows build behind WSL, e.g. `Windows 11 build 22631 (WSL 2)` |
 
 Missing values render as `Unknown`; remove the row from the layout if a module is not useful on your platform.

@@ -77,6 +77,11 @@ pub static EXTRA_MODULES: &[ExtraModule] = &[
         collect: timezone,
     },
     ExtraModule {
+        name: "time",
+        label: "Time",
+        collect: time,
+    },
+    ExtraModule {
         name: "board",
         label: "Board",
         collect: board,
@@ -146,6 +151,21 @@ pub static EXTRA_MODULES: &[ExtraModule] = &[
         name: "font",
         label: "Font",
         collect: font,
+    },
+    ExtraModule {
+        name: "sound",
+        label: "Sound",
+        collect: sound,
+    },
+    ExtraModule {
+        name: "wallpaper",
+        label: "Wallpaper",
+        collect: wallpaper,
+    },
+    ExtraModule {
+        name: "editor",
+        label: "Editor",
+        collect: editor,
     },
 ];
 
@@ -759,6 +779,58 @@ fn timezone() -> Option<String> {
         })
 }
 
+/// Current local date and time.
+fn time() -> Option<String> {
+    let (year, month, day, hour, minute, second) = local_time_parts()?;
+    Some(format!(
+        "{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}"
+    ))
+}
+
+#[cfg(unix)]
+fn local_time_parts() -> Option<(i32, i32, i32, i32, i32, i32)> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_secs() as libc::time_t;
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: localtime_r writes into the provided tm and returns it or null.
+    let result = unsafe { libc::localtime_r(&now, &mut tm) };
+    if result.is_null() {
+        return None;
+    }
+    Some((
+        tm.tm_year + 1900,
+        tm.tm_mon + 1,
+        tm.tm_mday,
+        tm.tm_hour,
+        tm.tm_min,
+        tm.tm_sec,
+    ))
+}
+
+#[cfg(windows)]
+fn local_time_parts() -> Option<(i32, i32, i32, i32, i32, i32)> {
+    use winapi::um::minwinbase::SYSTEMTIME;
+    use winapi::um::sysinfoapi::GetLocalTime;
+
+    let mut time: SYSTEMTIME = unsafe { std::mem::zeroed() };
+    unsafe { GetLocalTime(&mut time) };
+    Some((
+        time.wYear as i32,
+        time.wMonth as i32,
+        time.wDay as i32,
+        time.wHour as i32,
+        time.wMinute as i32,
+        time.wSecond as i32,
+    ))
+}
+
+#[cfg(not(any(unix, windows)))]
+fn local_time_parts() -> Option<(i32, i32, i32, i32, i32, i32)> {
+    None
+}
+
 /// Motherboard vendor and model.
 fn board() -> Option<String> {
     let vendor = read_trimmed("/sys/class/dmi/id/board_vendor");
@@ -1115,6 +1187,228 @@ fn font() -> Option<String> {
         .or_else(|| xfconf("xsettings", "/Gtk/FontName"))
 }
 
+/// Audio server or sound card.
+fn sound() -> Option<String> {
+    if cfg!(target_os = "linux") {
+        if let Some(info) = command("pactl", &["info"])
+            && let Some(server) = parse_pactl_info(&info)
+        {
+            return Some(server);
+        }
+        if let Some(cards) = read_trimmed("/proc/asound/cards")
+            && let Some(card) = parse_asound_cards(&cards)
+        {
+            return Some(card);
+        }
+        if std::path::Path::new("/proc/asound").exists() {
+            return Some("ALSA".to_string());
+        }
+    }
+    if cfg!(target_os = "macos") {
+        return Some("CoreAudio".to_string());
+    }
+    if cfg!(windows) {
+        return Some("Windows Audio".to_string());
+    }
+    if cfg!(target_os = "freebsd") {
+        return Some("OSS".to_string());
+    }
+    None
+}
+
+fn parse_pactl_info(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let server = line.trim().strip_prefix("Server Name:")?.trim();
+        if server.is_empty() {
+            None
+        } else {
+            Some(server.to_string())
+        }
+    })
+}
+
+fn parse_asound_cards(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let (_, rest) = line.split_once("]:")?;
+        let card = rest.trim();
+        if card.is_empty() || card.contains("no soundcards") {
+            None
+        } else {
+            Some(card.to_string())
+        }
+    })
+}
+
+/// Current desktop wallpaper path.
+fn wallpaper() -> Option<String> {
+    if cfg!(target_os = "linux") {
+        for key in ["picture-uri", "picture-uri-dark"] {
+            if let Some(value) = gsettings("org.gnome.desktop.background", key)
+                && let Some(path) = parse_wallpaper_uri(&value)
+            {
+                return Some(path);
+            }
+        }
+        if let Some(path) = kde_wallpaper() {
+            return Some(path);
+        }
+        if let Some(path) = xfce_wallpaper() {
+            return Some(path);
+        }
+        if let Some(path) = nitrogen_wallpaper() {
+            return Some(path);
+        }
+        if let Some(path) = hyprpaper_wallpaper() {
+            return Some(path);
+        }
+    }
+    if cfg!(target_os = "macos")
+        && let Some(output) = command(
+            "osascript",
+            &[
+                "-e",
+                "tell application \"System Events\" to get picture of current desktop",
+            ],
+        )
+    {
+        let path = output.trim().trim_matches('"').to_string();
+        if !path.is_empty() {
+            return Some(path);
+        }
+    }
+    if cfg!(windows)
+        && let Some(output) = command(
+            "reg",
+            &["query", "HKCU\\Control Panel\\Desktop", "/v", "WallPaper"],
+        )
+        && let Some(path) = parse_reg_wallpaper(&output)
+    {
+        return Some(path);
+    }
+    None
+}
+
+fn parse_wallpaper_uri(value: &str) -> Option<String> {
+    let value = value.trim().trim_matches('\'');
+    if value.is_empty() || value == "none" {
+        return None;
+    }
+    let path = value.strip_prefix("file://").unwrap_or(value);
+    let decoded = percent_decode(path);
+    if decoded.is_empty() {
+        None
+    } else {
+        Some(decoded)
+    }
+}
+
+fn percent_decode(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%'
+            && index + 2 < bytes.len()
+            && let Ok(byte) = u8::from_str_radix(&value[index + 1..index + 3], 16)
+        {
+            out.push(byte);
+            index += 3;
+            continue;
+        }
+        out.push(bytes[index]);
+        index += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn kde_wallpaper() -> Option<String> {
+    let home = dirs::home_dir()?;
+    let config =
+        std::fs::read_to_string(home.join(".config/plasma-org.kde.plasma.desktop-appletsrc"))
+            .ok()?;
+    let mut image = None;
+    for line in config.lines() {
+        if let Some(value) = line.trim().strip_prefix("Image=") {
+            let value = value.trim();
+            if !value.is_empty() {
+                image = Some(value.to_string());
+            }
+        }
+    }
+    image.and_then(|value| parse_wallpaper_uri(&value))
+}
+
+fn xfce_wallpaper() -> Option<String> {
+    let properties = command("xfconf-query", &["-c", "xfce4-desktop", "-l"])?;
+    let property = properties
+        .lines()
+        .map(str::trim)
+        .find(|line| line.ends_with("/last-image"))?;
+    let value = command("xfconf-query", &["-c", "xfce4-desktop", "-p", property])?;
+    parse_wallpaper_uri(&value)
+}
+
+fn nitrogen_wallpaper() -> Option<String> {
+    let home = dirs::home_dir()?;
+    let config = std::fs::read_to_string(home.join(".config/nitrogen/bg-saved.cfg")).ok()?;
+    config.lines().find_map(|line| {
+        let value = line.trim().strip_prefix("file=")?.trim();
+        parse_wallpaper_uri(value)
+    })
+}
+
+fn hyprpaper_wallpaper() -> Option<String> {
+    let home = dirs::home_dir()?;
+    let config = std::fs::read_to_string(home.join(".config/hypr/hyprpaper.conf")).ok()?;
+    for line in config.lines() {
+        let line = line.trim();
+        if let Some(value) = line.strip_prefix("wallpaper") {
+            let value = value.trim_start_matches([' ', '=']).trim();
+            let path = value.rsplit(',').next().unwrap_or(value).trim();
+            if let Some(path) = parse_wallpaper_uri(path) {
+                return Some(path);
+            }
+        }
+        if let Some(value) = line.strip_prefix("preload") {
+            let value = value.trim_start_matches([' ', '=']).trim();
+            if let Some(path) = parse_wallpaper_uri(value) {
+                return Some(path);
+            }
+        }
+    }
+    None
+}
+
+fn parse_reg_wallpaper(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let (_, value) = line.split_once("REG_SZ")?;
+        let path = value.trim();
+        if path.is_empty() {
+            None
+        } else {
+            Some(path.to_string())
+        }
+    })
+}
+
+/// Editor from `$VISUAL` or `$EDITOR`.
+fn editor() -> Option<String> {
+    editor_from(
+        std::env::var("VISUAL").ok().as_deref(),
+        std::env::var("EDITOR").ok().as_deref(),
+    )
+}
+
+fn editor_from(visual: Option<&str>, editor: Option<&str>) -> Option<String> {
+    for value in [visual, editor].into_iter().flatten() {
+        let value = value.trim();
+        if !value.is_empty() {
+            return Some(value.to_string());
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1154,6 +1448,34 @@ mod tests {
             parse_swap_field("total = 1024.00 M", "total ="),
             Some(1024 * 1024 * 1024)
         );
+    }
+
+    #[test]
+    fn parses_sound_and_wallpaper_outputs() {
+        assert_eq!(
+            parse_pactl_info("Server Name: PulseAudio (on PipeWire 1.0.0)\nServer Version: 1.0"),
+            Some("PulseAudio (on PipeWire 1.0.0)".to_string())
+        );
+        assert_eq!(
+            parse_asound_cards(" 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n"),
+            Some("HDA-Intel - HDA Intel PCH".to_string())
+        );
+        assert_eq!(parse_asound_cards("--- no soundcards ---\n"), None);
+        assert_eq!(
+            parse_wallpaper_uri("file:///home/me/My%20Wall.png"),
+            Some("/home/me/My Wall.png".to_string())
+        );
+        assert_eq!(parse_wallpaper_uri("'none'"), None);
+        assert_eq!(
+            parse_reg_wallpaper("    WallPaper    REG_SZ    C:\\Users\\me\\wall.jpg\n"),
+            Some("C:\\Users\\me\\wall.jpg".to_string())
+        );
+        assert_eq!(
+            editor_from(Some("nvim"), Some("vim")),
+            Some("nvim".to_string())
+        );
+        assert_eq!(editor_from(None, Some("vim")), Some("vim".to_string()));
+        assert_eq!(editor_from(Some("  "), None), None);
     }
 
     #[test]

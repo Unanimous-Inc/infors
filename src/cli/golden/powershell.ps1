@@ -59,7 +59,7 @@ Register-ArgumentCompleter -Native -CommandName 'infors' -ScriptBlock {
         '--yes' = 'Delete everything without a target'
     }
 
-    $moduleNames = @('titles', 'os', 'distro', 'model', 'kernel', 'os_age', 'uptime', 'packages', 'shell', 'wm', 'de', 'cpu', 'gpu', 'memory', 'disk', 'resolution', 'theme', 'battery', 'song', 'colors', 'swap', 'icons', 'cursor', 'wm_theme', 'local_ip', 'wifi', 'vpn', 'public_ip', 'terminal', 'locale', 'timezone', 'board', 'bios', 'boot_mode', 'virtualization', 'gpu_driver', 'battery_time', 'dark_mode', 'load', 'users', 'init', 'display_server', 'wsl', 'font')
+    $moduleNames = @('titles', 'os', 'distro', 'model', 'kernel', 'os_age', 'uptime', 'packages', 'shell', 'wm', 'de', 'cpu', 'gpu', 'memory', 'disk', 'resolution', 'theme', 'battery', 'song', 'colors', 'swap', 'icons', 'cursor', 'wm_theme', 'local_ip', 'wifi', 'vpn', 'public_ip', 'terminal', 'locale', 'timezone', 'time', 'board', 'bios', 'boot_mode', 'virtualization', 'gpu_driver', 'battery_time', 'dark_mode', 'load', 'users', 'init', 'display_server', 'wsl', 'font', 'sound', 'wallpaper', 'editor')
     $themeNames = @('default', 'catppuccin-mocha', 'catppuccin-latte', 'gruvbox-dark', 'nord', 'tokyo-night', 'dracula', 'solarized-dark', 'monochrome')
     $shellNames = @('bash', 'zsh', 'fish', 'powershell', 'nushell', 'elvish')
     $configActions = @('path', 'init', 'check', 'edit', 'show', 'schema')
