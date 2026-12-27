@@ -81,6 +81,10 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
   Override the ASCII palette (comma-separated indices such as `1,2,3,4,5,6,7` or `distro`).
 - `--custom_ascii_path <PATH>`  
   Use a custom ASCII art file for this run.
+- `--logo-image <PATH>`  
+  Render a PNG or PPM image as the logo through the kitty graphics or sixel protocol.
+- `--logo-protocol <MODE>`  
+  Choose the image logo protocol: `auto`, `kitty`, `sixel` or `ascii`.
 - `--theme <NAME>`  
   Use a color theme for this run: a bundled one (for example `nord` or `catppuccin-mocha`) or one from the themes directory.
 - `--list-themes`  
@@ -151,7 +155,7 @@ $XDG_CONFIG_HOME/infors/
 ```
 
 The configuration file is:
-- **config.jsonc**: Includes `flags`, an ordered `modules` (`layout`) array, and an optional `logo` override. Use strings like `"break"` for spacers or objects with `type`/`key` to control the output. JSONC keeps comments intact so every option is documented in place.
+- **config.jsonc**: Includes `flags`, an ordered `modules` (`layout`) array, and an optional `logo` override (`type` `auto`/`file`/`image`, `source`, `protocol` for image logos, and `padding`). Use strings like `"break"` for spacers or objects with `type`/`key` to control the output. JSONC keeps comments intact so every option is documented in place.
 
 Edit the file to adjust appearance, enabled modules, spacing, or output order.
 
