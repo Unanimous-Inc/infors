@@ -1,5 +1,8 @@
 use std::env;
 use std::process::Command;
+use std::time::Duration;
+
+use crate::modules::cmd;
 
 pub fn get_de(show_version: bool, wm: Option<&str>) -> Option<String> {
     let mut de = detect_de_env().or_else(detect_de_fallback)?;
@@ -97,18 +100,13 @@ fn normalize_de_name(de: &mut String) {
 }
 
 fn is_installed(cmd: &str) -> bool {
-    Command::new("which")
-        .arg(cmd)
-        .output()
+    cmd::output(Command::new("which").arg(cmd), Duration::from_millis(500))
         .map(|o| o.status.success())
         .unwrap_or(false)
 }
 
 fn run_command(cmd: &str, args: &[&str]) -> Option<String> {
-    Command::new(cmd)
-        .args(args)
-        .output()
-        .ok()
+    cmd::output(Command::new(cmd).args(args), Duration::from_millis(800))
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
 }
