@@ -6,6 +6,9 @@
 //! Windows build (read through `cmd.exe`, cached by the `wsl` extra module).
 
 use std::process::Command;
+use std::time::Duration;
+
+use crate::modules::cmd;
 
 /// What we know about the WSL host.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -95,7 +98,10 @@ fn windows_build() -> Option<u32> {
         "/c/Windows/System32/cmd.exe",
     ];
     for candidate in CANDIDATES {
-        let Ok(output) = Command::new(candidate).args(["/c", "ver"]).output() else {
+        let Some(output) = cmd::output(
+            Command::new(candidate).args(["/c", "ver"]),
+            Duration::from_millis(800),
+        ) else {
             continue;
         };
         if !output.status.success() {
