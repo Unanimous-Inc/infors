@@ -551,6 +551,7 @@ These lightweight collectors can be inserted anywhere in the layout (see `infors
 | `battery_time` | Estimated battery time remaining |
 | `dark_mode` | Light/dark color scheme |
 | `load` | 1/5/15 minute load average |
+| `processes` | Number of running processes |
 | `users` | Logged-in users |
 | `init` | Init system |
 | `display_server` | Wayland, X11 or Windows |
