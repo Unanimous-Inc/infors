@@ -117,6 +117,11 @@ pub static EXTRA_MODULES: &[ExtraModule] = &[
         collect: load_average,
     },
     ExtraModule {
+        name: "processes",
+        label: "Processes",
+        collect: processes,
+    },
+    ExtraModule {
         name: "users",
         label: "Users",
         collect: users,
@@ -949,6 +954,48 @@ fn load_average() -> Option<String> {
     } else {
         None
     }
+}
+
+/// Number of running processes.
+fn processes() -> Option<String> {
+    if cfg!(target_os = "linux")
+        && let Ok(entries) = std::fs::read_dir("/proc")
+    {
+        let count = entries
+            .filter_map(Result::ok)
+            .filter(|entry| {
+                let name = entry.file_name();
+                let name = name.to_string_lossy();
+                !name.is_empty() && name.chars().all(|ch| ch.is_ascii_digit())
+            })
+            .count();
+        if count > 0 {
+            return Some(count.to_string());
+        }
+    }
+
+    if cfg!(windows)
+        && let Some(output) = command("tasklist", &["/NH"])
+        && let Some(count) = count_process_lines(&output)
+    {
+        return Some(count.to_string());
+    }
+
+    if let Some(output) = command("ps", &["-e", "-o", "pid="])
+        && let Some(count) = count_process_lines(&output)
+    {
+        return Some(count.to_string());
+    }
+
+    None
+}
+
+fn count_process_lines(output: &str) -> Option<usize> {
+    let count = output
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .count();
+    if count > 0 { Some(count) } else { None }
 }
 
 /// Logged-in users.
