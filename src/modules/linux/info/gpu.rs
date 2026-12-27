@@ -3,6 +3,9 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
+
+use crate::modules::cmd;
 
 pub fn get_gpus() -> Vec<String> {
     let mut entries = collect_from_sysfs();
@@ -109,12 +112,12 @@ fn describe_device(device_dir: &Path) -> Option<String> {
 }
 
 fn collect_from_lspci() -> Vec<String> {
-    let output = Command::new("lspci")
-        .arg("-mm")
-        .output()
-        .ok()
-        .and_then(|o| String::from_utf8(o.stdout).ok())
-        .unwrap_or_default();
+    let output = cmd::output(
+        Command::new("lspci").arg("-mm"),
+        Duration::from_millis(1500),
+    )
+    .and_then(|o| String::from_utf8(o.stdout).ok())
+    .unwrap_or_default();
 
     let mut gpus = Vec::new();
 
