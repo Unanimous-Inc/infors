@@ -525,7 +525,7 @@ fn vpn() -> Option<String> {
     }
 }
 
-#[cfg_attr(target_os = "windows", allow(dead_code))]
+#[cfg_attr(not(any(target_os = "linux", target_os = "freebsd")), allow(dead_code))]
 fn vpn_kind(interface: &str) -> Option<&'static str> {
     const IGNORED: &[&str] = &[
         "tunl0", "sit0", "ip6tnl0", "gre0", "gretap0", "erspan0", "ip_vti0", "ip6_vti0",
