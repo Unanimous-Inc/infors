@@ -1451,3 +1451,82 @@ fn structured_output_formats_render_the_layout() {
     let bad = sandbox.run(&["--no-config", "--format", "bogus"]);
     assert_failure(&bad);
 }
+
+#[test]
+fn layout_modes_arrange_the_output() {
+    let sandbox = Sandbox::new("layouts");
+
+    let columns = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--no-color",
+        "--modules",
+        "distro,kernel,shell,memory",
+        "--layout",
+        "columns",
+        "--columns",
+        "2",
+    ]);
+    assert_success(&columns);
+    let text = stdout(&columns);
+    let lines: Vec<&str> = text
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .collect();
+    assert_eq!(
+        lines.len(),
+        2,
+        "four rows in two columns should be two lines: {text}"
+    );
+    assert!(
+        lines[0].contains("distro") && lines[0].contains("shell"),
+        "first column pair should hold distro and shell: {text}"
+    );
+    assert!(
+        lines[1].contains("kernel") && lines[1].contains("memory"),
+        "second column pair should hold kernel and memory: {text}"
+    );
+
+    let stacked = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--no-color",
+        "--modules",
+        "distro,kernel",
+        "--ascii_distro",
+        "arch",
+        "--layout",
+        "stacked",
+    ]);
+    assert_success(&stacked);
+    let text = stdout(&stacked);
+    assert!(
+        text.lines()
+            .any(|line| line.trim_start().starts_with("distro")),
+        "stacked layout should put the info column on its own lines: {text}"
+    );
+
+    let side_by_side = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--no-color",
+        "--modules",
+        "distro,kernel",
+        "--ascii_distro",
+        "arch",
+        "--layout",
+        "side-by-side",
+    ]);
+    assert_success(&side_by_side);
+    let text = stdout(&side_by_side);
+    assert!(
+        text.lines()
+            .any(|line| !line.trim_start().starts_with("distro") && line.contains("distro")),
+        "side-by-side layout should put the info beside the logo: {text}"
+    );
+
+    let bad_layout = sandbox.run(&["--no-config", "--layout", "bogus"]);
+    assert_failure(&bad_layout);
+    let bad_columns = sandbox.run(&["--no-config", "--columns", "many"]);
+    assert_failure(&bad_columns);
+}
