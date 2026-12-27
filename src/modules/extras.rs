@@ -218,30 +218,65 @@ pub fn human_size(bytes: u64) -> String {
 // Collectors
 // ---------------------------------------------------------------------------
 
-/// Used/total swap from `/proc/meminfo`.
+/// Used/total swap from `/proc/meminfo` or `sysctl vm.swapusage`.
 fn swap() -> Option<String> {
-    let meminfo = std::fs::read_to_string("/proc/meminfo").ok()?;
-    let mut total_kb = 0u64;
-    let mut free_kb = 0u64;
+    if let Ok(meminfo) = std::fs::read_to_string("/proc/meminfo") {
+        let mut total_kb = 0u64;
+        let mut free_kb = 0u64;
 
-    for line in meminfo.lines() {
-        if let Some(rest) = line.strip_prefix("SwapTotal:") {
-            total_kb = rest.split_whitespace().next()?.parse().ok()?;
-        } else if let Some(rest) = line.strip_prefix("SwapFree:") {
-            free_kb = rest.split_whitespace().next()?.parse().ok()?;
+        for line in meminfo.lines() {
+            if let Some(rest) = line.strip_prefix("SwapTotal:") {
+                total_kb = rest.split_whitespace().next()?.parse().ok()?;
+            } else if let Some(rest) = line.strip_prefix("SwapFree:") {
+                free_kb = rest.split_whitespace().next()?.parse().ok()?;
+            }
+        }
+
+        if total_kb > 0 {
+            let used_kb = total_kb.saturating_sub(free_kb);
+            return Some(format!(
+                "{} / {}",
+                human_size(used_kb * 1024),
+                human_size(total_kb * 1024)
+            ));
         }
     }
 
-    if total_kb == 0 {
-        return None;
+    if cfg!(any(target_os = "macos", target_os = "freebsd"))
+        && let Some(output) = command("sysctl", &["-n", "vm.swapusage"])
+    {
+        let total = parse_swap_field(&output, "total =")?;
+        let used = parse_swap_field(&output, "used =")?;
+        return Some(format!("{} / {}", human_size(used), human_size(total)));
     }
 
-    let used_kb = total_kb.saturating_sub(free_kb);
-    Some(format!(
-        "{} / {}",
-        human_size(used_kb * 1024),
-        human_size(total_kb * 1024)
-    ))
+    None
+}
+
+fn parse_swap_field(output: &str, key: &str) -> Option<u64> {
+    let rest = output.split_once(key)?.1.trim_start();
+    let mut parts = rest.split_whitespace();
+    let token = parts.next()?;
+    let split = token
+        .find(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-' || c == '+'))
+        .unwrap_or(token.len());
+    let (number, suffix) = token.split_at(split);
+    let value: f64 = number.parse().ok()?;
+    let unit = if suffix.is_empty() {
+        parts.next()?.chars().next()?
+    } else {
+        suffix.chars().next()?
+    };
+    let unit = unit.to_ascii_uppercase();
+    let multiplier = match unit {
+        'B' => 1.0,
+        'K' => 1024.0,
+        'M' => 1024.0 * 1024.0,
+        'G' => 1024.0 * 1024.0 * 1024.0,
+        'T' => 1024.0 * 1024.0 * 1024.0 * 1024.0,
+        _ => return None,
+    };
+    Some((value * multiplier) as u64)
 }
 
 /// Icon theme (GNOME/Xfce settings).
