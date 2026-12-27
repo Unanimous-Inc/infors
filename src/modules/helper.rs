@@ -1379,6 +1379,37 @@ mod tests {
     }
 
     #[test]
+    fn options_json_lists_every_documented_option() {
+        let json = render_options_json();
+        assert!(!json.contains('\x1b'));
+        let parsed: serde_json::Value = serde_json::from_str(&json).expect("valid JSON");
+        let sections = parsed["sections"].as_array().expect("sections");
+        assert_eq!(sections.len(), OPTION_SECTIONS.len());
+        let total: usize = sections
+            .iter()
+            .map(|section| section["options"].as_array().expect("options").len())
+            .sum();
+        assert_eq!(total, OPTION_DOCS.len());
+        for doc in OPTION_DOCS {
+            let section = sections
+                .iter()
+                .find(|section| section["name"] == doc.section)
+                .expect("section");
+            assert!(
+                section["options"]
+                    .as_array()
+                    .expect("options")
+                    .iter()
+                    .any(|option| option["key"] == doc.key
+                        && option["values"] == doc.values
+                        && option["description"] == doc.description),
+                "{} missing from the JSON reference",
+                doc.key
+            );
+        }
+    }
+
+    #[test]
     fn json_requests_are_detected_in_any_position() {
         let args = |items: &[&str]| {
             items
