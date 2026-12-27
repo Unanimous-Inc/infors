@@ -702,16 +702,17 @@ pub fn lookup(name: &str) -> Option<&'static Theme> {
 
 /// Every bundled and user theme name, with user-only names appended.
 fn all_names(user: &UserThemes) -> Vec<&'static str> {
-    let mut names = names();
+    let mut all = vec![AUTO_THEME_NAME];
+    all.extend(names());
     for theme in user.themes() {
         if !THEMES
             .iter()
             .any(|bundled| bundled.name.eq_ignore_ascii_case(theme.name))
         {
-            names.push(theme.name);
+            all.push(theme.name);
         }
     }
-    names
+    all
 }
 
 /// Finds the closest theme name, bundled or user, for "did you mean" hints.
@@ -1300,9 +1301,8 @@ pub fn ascii_palette(theme: &Theme) -> HashMap<&'static str, &'static str> {
 /// colors and the source of the theme (`bundled` or `user`). Passing `false`
 /// (as `NO_COLOR` / `--no-color` do) prints plain text.
 pub fn list_themes(color: bool, user: &UserThemes) -> String {
-    let rows: Vec<(&Theme, &'static str)> = THEMES
-        .iter()
-        .map(|theme| (theme, "bundled"))
+    let rows: Vec<(&Theme, &'static str)> = std::iter::once((&AUTO_THEME, "auto"))
+        .chain(THEMES.iter().map(|theme| (theme, "bundled")))
         .chain(user.themes().iter().map(|theme| (*theme, "user")))
         .collect();
     let width = rows
