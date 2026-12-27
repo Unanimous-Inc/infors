@@ -58,7 +58,11 @@ pub fn handle_args<I: Iterator<Item = String>>(args: I) -> Result<CliOverrides, 
                 return Err(0);
             }
             "--list-options" | "-l" => {
-                list_options();
+                if json_requested {
+                    print!("{}", render_options_json());
+                } else {
+                    list_options();
+                }
                 return Err(0);
             }
             "--list-modules" => {
@@ -1053,6 +1057,32 @@ pub fn render_options_reference() -> String {
     out.push_str("──────────────────────────────────────────────\n");
     out.push_str("✏️  Edit config.jsonc in your favorite text editor. Inline comments explain each option in detail.\n");
     out
+}
+
+/// Renders the configuration reference as JSON for scripts.
+pub fn render_options_json() -> String {
+    let sections: Vec<serde_json::Value> = OPTION_SECTIONS
+        .iter()
+        .map(|section| {
+            let options: Vec<serde_json::Value> = OPTION_DOCS
+                .iter()
+                .filter(|doc| doc.section == section.name)
+                .map(|doc| {
+                    serde_json::json!({
+                        "key": doc.key,
+                        "values": doc.values,
+                        "description": doc.description,
+                    })
+                })
+                .collect();
+            serde_json::json!({
+                "name": section.name,
+                "title": section.title,
+                "options": options,
+            })
+        })
+        .collect();
+    crate::formats::render_json(&serde_json::json!({ "sections": sections }))
 }
 
 pub fn list_options() {
