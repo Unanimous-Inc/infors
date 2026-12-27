@@ -1,3 +1,4 @@
+use crate::modules::cmd;
 use crate::modules::windows::is_safe_mode;
 use crate::modules::windows::process::process_names_lower;
 use std::path::Path;
@@ -124,12 +125,12 @@ fn detect_parent_shell() -> Option<String> {
 }
 
 fn get_cmd_version() -> String {
-    let output = std::process::Command::new("cmd")
-        .args(["/C", "ver"])
-        .output()
-        .ok()
-        .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
-        .unwrap_or_default();
+    let output = cmd::output(
+        std::process::Command::new("cmd").args(["/C", "ver"]),
+        Duration::from_millis(800),
+    )
+    .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+    .unwrap_or_default();
 
     output
         .lines()
