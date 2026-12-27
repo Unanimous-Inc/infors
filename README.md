@@ -252,7 +252,7 @@ Head over to the [issues](https://github.com/Unanimous-Inc/infors/issues)!
 - 🛠️ `infors config path|init|check|edit|show|schema` — find, validate, and see exactly what your config resolves to
 - 💽 Optional on-disk cache for slow collectors (`--no-cache`, `--refresh`, `--cache-dir`) plus `--timing` per-module profiling
 - 🧹 `infors cache stats|prune|clear` — see what is cached, reclaim what is stale, and bound the directory with `cache.max_bytes`
-- 🧩 20+ extra modules: swap, local IP, Wi-Fi SSID, VPN, opt-in public IP, timezone, BIOS, boot mode, virtualization, GPU driver, battery time and more
+- 🧩 20+ extra modules: swap, load average, process count, logged-in users, local IP, Wi-Fi SSID, VPN, opt-in public IP, timezone, BIOS, boot mode, virtualization, GPU driver, battery time and more
 - 🖥️ Runs on Linux, Windows, macOS and FreeBSD — see [Supported platforms](#️-supported-platforms)
 
 
