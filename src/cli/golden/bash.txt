@@ -7,7 +7,7 @@ _infors_complete() {
         prev="${COMP_WORDS[COMP_CWORD-1]}"
     fi
 
-    modules='titles os distro model kernel os_age uptime packages shell wm de cpu gpu memory disk resolution theme battery song colors swap icons cursor wm_theme local_ip wifi vpn public_ip terminal locale timezone board bios boot_mode virtualization gpu_driver battery_time dark_mode load users init display_server wsl font'
+    modules='titles os distro model kernel os_age uptime packages shell wm de cpu gpu memory disk resolution theme battery song colors swap icons cursor wm_theme local_ip wifi vpn public_ip terminal locale timezone time board bios boot_mode virtualization gpu_driver battery_time dark_mode load users init display_server wsl font sound wallpaper editor'
     themes='default catppuccin-mocha catppuccin-latte gruvbox-dark nord tokyo-night dracula solarized-dark monochrome'
     shells='bash zsh fish powershell nushell elvish'
 
