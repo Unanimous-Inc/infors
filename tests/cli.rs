@@ -1666,3 +1666,364 @@ fn image_logo_errors_are_usage_errors() {
     ]);
     assert_failure(&output);
 }
+
+#[test]
+fn config_show_json_is_parseable_and_has_no_comment() {
+    let sandbox = Sandbox::new("config-show-json");
+    let fixture = sandbox.write("show.jsonc", r#"{ flags: { memory_unit: "gib" } }"#);
+    let path = fixture.to_str().expect("utf-8 path");
+    for args in [
+        vec!["config", "show", "--json", "--config", path],
+        vec!["--json", "config", "show", "--config", path],
+        vec!["config", "show", "--format", "json", "--config", path],
+    ] {
+        let output = sandbox.run(&args);
+        assert_success(&output);
+        let body = stdout(&output);
+        assert!(!body.contains("Effective infors configuration"), "{body}");
+        let parsed: serde_json::Value = serde_json::from_str(&body).expect("valid JSON");
+        assert_eq!(parsed["flags"]["memory_unit"], "gib");
+        assert!(parsed["modules"].is_array());
+    }
+}
+
+#[test]
+fn config_path_json_reports_the_path_and_shell_line() {
+    let sandbox = Sandbox::new("config-path-json");
+    let custom = sandbox.root().join("custom.jsonc");
+    let path = custom.to_str().expect("utf-8 path");
+
+    let output = sandbox.run(&["config", "path", "--json", "--config", path]);
+    assert_success(&output);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("valid JSON");
+    assert_eq!(parsed["path"].as_str(), Some(path));
+    assert!(parsed.get("shell").is_none());
+
+    let shell = sandbox.run(&["config", "path", "--shell", "--json", "--config", path]);
+    assert_success(&shell);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&shell)).expect("valid JSON");
+    assert!(
+        parsed["shell"]
+            .as_str()
+            .expect("shell line")
+            .starts_with("export XDG_CONFIG_HOME="),
+        "{parsed}"
+    );
+}
+
+#[test]
+fn config_check_json_reports_ok_warnings_and_failures() {
+    let sandbox = Sandbox::new("config-check-json");
+    let valid = sandbox.write(
+        "valid.jsonc",
+        r#"{ flags: { memory_unit: "gib" }, modules: [ { type: "cpu" } ] }"#,
+    );
+    let ok = sandbox.run(&[
+        "config",
+        "check",
+        "--json",
+        "--config",
+        valid.to_str().unwrap(),
+    ]);
+    assert_success(&ok);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&ok)).expect("valid JSON");
+    assert_eq!(parsed["ok"], true);
+    assert_eq!(parsed["path"].as_str(), valid.to_str());
+    assert!(parsed["flags"].as_u64().expect("flags") > 0);
+    assert_eq!(parsed["modules"], 1);
+    assert_eq!(parsed["warnings"].as_array().expect("warnings").len(), 0);
+    assert!(stderr(&ok).is_empty());
+
+    let warnings = sandbox.write("warnings.jsonc", "{\n  \"bogus_root\": true\n}\n");
+    let warned = sandbox.run(&[
+        "config",
+        "check",
+        "--json",
+        "--config",
+        warnings.to_str().unwrap(),
+    ]);
+    assert_success(&warned);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&warned)).expect("valid JSON");
+    assert_eq!(parsed["ok"], true);
+    let list = parsed["warnings"].as_array().expect("warnings");
+    assert_eq!(list.len(), 1);
+    assert!(
+        list[0]["message"]
+            .as_str()
+            .expect("message")
+            .contains("bogus_root")
+    );
+    assert!(stderr(&warned).is_empty());
+
+    let broken = sandbox.write(
+        "broken.jsonc",
+        "{\n  \"flags\": {\n    \"cpu_brand\": 1\n  }\n}\n",
+    );
+    let failed = sandbox.run(&[
+        "config",
+        "check",
+        "--json",
+        "--config",
+        broken.to_str().unwrap(),
+    ]);
+    assert_failure(&failed);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&failed)).expect("valid JSON");
+    assert_eq!(parsed["ok"], false);
+    assert_eq!(parsed["line"], 3);
+    assert_eq!(parsed["column"], 18);
+    assert_eq!(parsed["key"], "flags.cpu_brand");
+    assert!(parsed["error"].as_str().expect("error").contains("bool"));
+    assert!(parsed["hint"].as_str().expect("hint").contains("true"));
+    assert!(stderr(&failed).is_empty());
+
+    let missing = sandbox.root().join("missing.jsonc");
+    let absent = sandbox.run(&[
+        "config",
+        "check",
+        "--json",
+        "--config",
+        missing.to_str().unwrap(),
+    ]);
+    assert_failure(&absent);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&absent)).expect("valid JSON");
+    assert_eq!(parsed["ok"], false);
+    assert!(
+        parsed["error"]
+            .as_str()
+            .expect("error")
+            .contains("No config file")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn config_init_json_reports_created_then_existing() {
+    let sandbox = Sandbox::new("config-init-json");
+    let first = sandbox.run(&["config", "init", "--json"]);
+    assert_success(&first);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&first)).expect("valid JSON");
+    assert_eq!(parsed["ok"], true);
+    assert_eq!(parsed["created"], true);
+    let path = PathBuf::from(parsed["path"].as_str().expect("path"));
+    assert!(path.exists());
+
+    let second = sandbox.run(&["config", "init", "--json"]);
+    assert_success(&second);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&second)).expect("valid JSON");
+    assert_eq!(parsed["ok"], true);
+    assert_eq!(parsed["created"], false);
+}
+
+#[test]
+fn config_edit_json_without_an_editor_is_a_json_error() {
+    let sandbox = Sandbox::new("config-edit-json");
+    let output = sandbox.run(&["config", "edit", "--json"]);
+    assert_failure(&output);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("valid JSON");
+    assert_eq!(parsed["ok"], false);
+    assert!(
+        parsed["error"]
+            .as_str()
+            .expect("error")
+            .contains("No editor")
+    );
+    assert!(
+        parsed["hint"]
+            .as_str()
+            .expect("hint")
+            .contains("Edit this file directly")
+    );
+}
+
+#[test]
+fn cache_stats_json_reports_collectors_and_totals() {
+    let sandbox = Sandbox::new("cache-stats-json");
+    let (cache, cache_dir) = sandbox_cache(&sandbox);
+    let empty = sandbox.run(&[
+        "cache",
+        "stats",
+        "--json",
+        "--cache-dir",
+        cache_dir.as_str(),
+    ]);
+    assert_success(&empty);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&empty)).expect("valid JSON");
+    assert_eq!(parsed["dir"].as_str(), Some(cache_dir.as_str()));
+    assert_eq!(parsed["exists"], true);
+    assert_eq!(parsed["total_entries"], 0);
+    assert_eq!(parsed["total_bytes"], 0);
+    assert!(parsed["collectors"].as_array().expect("collectors").len() >= 4);
+
+    std::fs::write(
+        cache.join("packages.json"),
+        cache_entry("packages", now_unix()),
+    )
+    .expect("write entry");
+    let populated = sandbox.run(&[
+        "cache",
+        "stats",
+        "--json",
+        "--cache-dir",
+        cache_dir.as_str(),
+    ]);
+    assert_success(&populated);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&populated)).expect("valid JSON");
+    assert_eq!(parsed["total_entries"], 1);
+    let packages = parsed["collectors"]
+        .as_array()
+        .expect("collectors")
+        .iter()
+        .find(|row| row["collector"] == "packages")
+        .expect("packages row");
+    assert_eq!(packages["entries"], 1);
+    assert_eq!(packages["state"], "live");
+    assert!(packages["ttl"].as_u64().expect("ttl") > 0);
+}
+
+#[test]
+fn cache_clear_json_reports_refusal_and_removal() {
+    let sandbox = Sandbox::new("cache-clear-json");
+    let (cache, cache_dir) = sandbox_cache(&sandbox);
+    std::fs::write(
+        cache.join("packages.json"),
+        cache_entry("packages", now_unix()),
+    )
+    .expect("write entry");
+
+    let refused = sandbox.run(&[
+        "cache",
+        "clear",
+        "--json",
+        "--cache-dir",
+        cache_dir.as_str(),
+    ]);
+    assert_failure(&refused);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&refused)).expect("valid JSON");
+    assert_eq!(parsed["deleted"], false);
+    assert_eq!(parsed["would_remove_entries"], 1);
+    assert!(
+        parsed["error"]
+            .as_str()
+            .expect("error")
+            .contains("Nothing was deleted")
+    );
+
+    let unknown = sandbox.run(&[
+        "cache",
+        "clear",
+        "--json",
+        "--collector",
+        "bogus",
+        "--cache-dir",
+        cache_dir.as_str(),
+    ]);
+    assert_failure(&unknown);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&unknown)).expect("valid JSON");
+    assert_eq!(parsed["deleted"], false);
+    assert!(
+        parsed["error"]
+            .as_str()
+            .expect("error")
+            .contains("Unknown collector")
+    );
+    assert!(
+        parsed["cached_collectors"]
+            .as_array()
+            .expect("collectors")
+            .iter()
+            .any(|value| value == "packages")
+    );
+
+    let cleared = sandbox.run(&[
+        "cache",
+        "clear",
+        "--json",
+        "--all",
+        "--cache-dir",
+        cache_dir.as_str(),
+    ]);
+    assert_success(&cleared);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&cleared)).expect("valid JSON");
+    assert_eq!(parsed["deleted"], true);
+    assert_eq!(parsed["removed"], 1);
+    assert_eq!(parsed["failed"], 0);
+    assert_eq!(parsed["collectors"][0], "packages");
+    assert!(!cache.join("packages.json").exists());
+}
+
+#[test]
+fn cache_prune_json_reports_reclaimed_states() {
+    let sandbox = Sandbox::new("cache-prune-json");
+    let (cache, cache_dir) = sandbox_cache(&sandbox);
+    std::fs::write(cache.join("packages.json"), cache_entry("packages", 1)).expect("expired entry");
+    std::fs::write(cache.join("theme.json"), cache_entry("theme", now_unix())).expect("live entry");
+
+    let output = sandbox.run(&[
+        "cache",
+        "prune",
+        "--json",
+        "--cache-dir",
+        cache_dir.as_str(),
+    ]);
+    assert_success(&output);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("valid JSON");
+    assert_eq!(parsed["removed"], 1);
+    assert_eq!(parsed["kept"], 1);
+    assert_eq!(parsed["failed"], 0);
+    assert_eq!(parsed["removed_by_state"]["expired"], 1);
+    assert!(!cache.join("packages.json").exists());
+    assert!(cache.join("theme.json").exists());
+}
+
+#[test]
+fn list_themes_json_reports_sources_and_palettes() {
+    let sandbox = Sandbox::new("list-themes-json");
+    for args in [
+        vec!["--list-themes", "--json"],
+        vec!["--json", "--list-themes"],
+        vec!["--list-themes", "--format", "json"],
+    ] {
+        let output = sandbox.run(&args);
+        assert_success(&output);
+        let body = stdout(&output);
+        assert!(
+            !body.contains('\u{1b}'),
+            "JSON must not contain ANSI escapes"
+        );
+        let parsed: serde_json::Value = serde_json::from_str(&body).expect("valid JSON");
+        let themes = parsed["themes"].as_array().expect("themes");
+        assert_eq!(themes[0]["name"], "auto");
+        assert_eq!(themes[0]["source"], "auto");
+        assert!(themes[0]["palette"].is_null());
+        let nord = themes
+            .iter()
+            .find(|theme| theme["name"] == "nord")
+            .expect("nord");
+        assert_eq!(nord["source"], "bundled");
+        assert!(nord["palette"]["title"].is_string());
+    }
+}
+
+#[test]
+fn list_modules_json_matches_the_plain_listing() {
+    let sandbox = Sandbox::new("list-modules-json");
+    let plain = sandbox.run(&["--list-modules"]);
+    assert_success(&plain);
+    let names: Vec<String> = stdout(&plain).lines().map(str::to_string).collect();
+    for args in [
+        vec!["--list-modules", "--json"],
+        vec!["--json", "--list-modules"],
+        vec!["--list-modules", "--format", "json"],
+    ] {
+        let output = sandbox.run(&args);
+        assert_success(&output);
+        let parsed: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("valid JSON");
+        let modules: Vec<String> = parsed["modules"]
+            .as_array()
+            .expect("modules")
+            .iter()
+            .map(|value| value.as_str().expect("name").to_string())
+            .collect();
+        assert_eq!(modules, names);
+    }
+}
