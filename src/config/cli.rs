@@ -745,6 +745,7 @@ SUBCOMMANDS:
 OPTIONS:
       --config <path>  Use a specific config file
       --no-config      Ignore config files and use built-in defaults
+      --json           Print the result as JSON instead of text
       --shell          (path) print `export XDG_CONFIG_HOME=...`
   -f, --force          (init) overwrite an existing config with the defaults
   -h, --help           Show this help message and exit
@@ -755,6 +756,7 @@ EXAMPLES:
   infors config init                 🔧 Create it if missing
   infors config show                 👀 What values actually run?
   infors config show --memory-unit gib  🔬 …including this flag
+  infors config show --json          🧾 The effective config for scripts
   infors config schema               🧾 Feed it to your editor/LSP
   infors config edit                 ✏️  Change it in $EDITOR
 "#

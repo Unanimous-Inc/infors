@@ -598,6 +598,8 @@ infors config edit            # open it in $VISUAL / $EDITOR
 infors config show --memory-unit gib --only cpu,memory
 ```
 
+Every `infors config` action accepts `--json` (or `--format json`) for scripts. `config show --json` prints the effective config as plain JSON with no comment line, `config path --json` prints `{"path": ...}` (plus `"shell"` when `--shell` is given), `config check --json` prints `{"ok": true, ...}` or a failure object with `line`, `column`, `key`, `error` and `hint`, and `config init`/`edit` report `ok` and `path`. The default text output is unchanged.
+
 Unknown keys and unknown module names only warn, so existing configs keep working:
 
 ```
