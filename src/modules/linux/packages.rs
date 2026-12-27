@@ -1,7 +1,9 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Duration;
 use std::{env, fs};
 
+use crate::modules::cmd;
 use crate::modules::enums::PackageShorthand;
 
 /// Termux keeps its `pkg` database under `$PREFIX`.
@@ -262,7 +264,10 @@ fn count_store_entries(path: &Path) -> Option<u64> {
 /// Counts the output lines of a manager's list command (`rpm -qa`,
 /// `xbps-query -l`).
 fn count_command(program: &str, args: &[&str]) -> Option<u64> {
-    let output = Command::new(program).args(args).output().ok()?;
+    let output = cmd::output(
+        Command::new(program).args(args),
+        Duration::from_millis(1500),
+    )?;
     if !output.status.success() {
         return None;
     }
