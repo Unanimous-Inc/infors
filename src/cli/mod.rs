@@ -266,6 +266,7 @@ pub const OPTIONS: &[CliOption] = &[
     toggled("--shell-version"),
     toggled("--refresh-rate"),
     toggled("--de-version"),
+    toggled("--public-ip"),
     config_option(opt("--shell", "Print an export line")),
     config_option(with_short(opt("--force", "Overwrite existing config"), "f")),
 ];
@@ -354,6 +355,7 @@ pub const HELP_GROUPS: &[HelpGroup] = &[
             HelpRow::Pair("--shell-version", 20),
             HelpRow::Pair("--refresh-rate", 20),
             HelpRow::Pair("--de-version", 20),
+            HelpRow::Pair("--public-ip", 20),
         ],
     },
 ];

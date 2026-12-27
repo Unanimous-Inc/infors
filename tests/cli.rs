@@ -87,6 +87,10 @@ impl Sandbox {
     }
 
     fn run(&self, args: &[&str]) -> Output {
+        self.run_with_path(args, None)
+    }
+
+    fn run_with_path(&self, args: &[&str], path: Option<&str>) -> Output {
         let mut command = Command::new(BIN);
         command
             .args(args)
@@ -100,6 +104,9 @@ impl Sandbox {
             .env_remove("VISUAL")
             .env_remove("EDITOR")
             .stdin(Stdio::null());
+        if let Some(path) = path {
+            command.env("PATH", path);
+        }
         command.output().expect("spawn infors")
     }
 }
@@ -1127,4 +1134,94 @@ fn no_cache_bypasses_a_populated_cache() {
         vec!["packages.json".to_string()],
         "no new cache files"
     );
+}
+
+#[test]
+fn network_modules_are_listed_and_collected() {
+    let sandbox = Sandbox::new("network-modules");
+    let listing = sandbox.run(&["--list-modules"]);
+    assert_success(&listing);
+    let names = stdout(&listing);
+    for name in ["local_ip", "wifi", "vpn", "public_ip"] {
+        assert!(
+            names.lines().any(|line| line == name),
+            "--list-modules omits {name}"
+        );
+    }
+
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--modules",
+        "wifi,vpn,public_ip",
+        "--json",
+    ]);
+    assert_success(&output);
+    let value: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("stdout is JSON");
+    let extras = value["extras"].as_object().expect("extras object");
+    for name in ["wifi", "vpn", "public_ip"] {
+        assert!(extras.contains_key(name), "extras omits {name}");
+    }
+    assert!(
+        extras["public_ip"].is_null(),
+        "public_ip must stay off without --public-ip"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn public_ip_requires_the_explicit_flag() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let sandbox = Sandbox::new("public-ip");
+    let bin = sandbox.root().join("bin");
+    std::fs::create_dir_all(&bin).expect("create bin dir");
+    let marker = sandbox.root().join("curl-called");
+    let script = format!(
+        "#!/bin/sh\necho called > '{}'\nprintf '203.0.113.7\\n'\n",
+        marker.display()
+    );
+    let curl = bin.join("curl");
+    std::fs::write(&curl, script).expect("write fake curl");
+    std::fs::set_permissions(&curl, std::fs::Permissions::from_mode(0o755))
+        .expect("chmod fake curl");
+    let path = format!(
+        "{}:{}",
+        bin.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+
+    let output = sandbox.run_with_path(
+        &[
+            "--no-config",
+            "--no-cache",
+            "--modules",
+            "public_ip",
+            "--json",
+        ],
+        Some(&path),
+    );
+    assert_success(&output);
+    let value: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("stdout is JSON");
+    assert!(value["extras"]["public_ip"].is_null());
+    assert!(
+        !marker.exists(),
+        "public_ip made an outbound request without --public-ip"
+    );
+
+    let output = sandbox.run_with_path(
+        &[
+            "--no-config",
+            "--no-cache",
+            "--modules",
+            "public_ip",
+            "--public-ip",
+            "--json",
+        ],
+        Some(&path),
+    );
+    assert_success(&output);
+    let value: serde_json::Value = serde_json::from_str(&stdout(&output)).expect("stdout is JSON");
+    assert_eq!(value["extras"]["public_ip"], "203.0.113.7");
+    assert!(marker.exists(), "--public-ip did not query the address");
 }

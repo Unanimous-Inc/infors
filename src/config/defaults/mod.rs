@@ -102,6 +102,12 @@ pub const DEFAULT_CONFIG: &str = r#"// ===============================
         // Options: "off", "on", "tiny"
         "package_managers": "tiny",
 
+        // Allow the public_ip module to make an outbound HTTPS request.
+        // Off by default: the module renders Unknown until this is true or
+        // --public-ip is passed.
+        // options: true or false
+        "public_ip": false,
+
         // Show the display's refresh rate.
         // options: true or false
         "refresh_rate": true,

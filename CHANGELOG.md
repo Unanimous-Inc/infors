@@ -8,6 +8,11 @@ All notable changes to infors are documented here. The format follows
 
 ### Added
 
+- Network modules: `wifi` reports the active Wi-Fi SSID, `vpn` reports an active VPN tunnel
+  (WireGuard, OpenVPN, Tailscale, ZeroTier, PPP, IPsec and similar interfaces), and `public_ip`
+  reports the public address. `public_ip` makes an outbound HTTPS request, so it stays disabled
+  until the new `public_ip` flag is set or `--public-ip` is passed; without it the module renders
+  `Unknown` and no request is made.
 - CI now has a Linux `nix` job that builds `flake.nix` with `nix build`, so the flake is checked on
   every push and pull request instead of drifting.
 
