@@ -91,6 +91,11 @@ impl Sandbox {
     }
 
     fn run_with_path(&self, args: &[&str], path: Option<&str>) -> Output {
+        let envs: Vec<(&str, &str)> = path.map(|p| ("PATH", p)).into_iter().collect();
+        self.run_with_env(args, &envs)
+    }
+
+    fn run_with_env(&self, args: &[&str], envs: &[(&str, &str)]) -> Output {
         let mut command = Command::new(BIN);
         command
             .args(args)
@@ -104,8 +109,8 @@ impl Sandbox {
             .env_remove("VISUAL")
             .env_remove("EDITOR")
             .stdin(Stdio::null());
-        if let Some(path) = path {
-            command.env("PATH", path);
+        for (key, value) in envs {
+            command.env(key, value);
         }
         command.output().expect("spawn infors")
     }
