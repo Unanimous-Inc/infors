@@ -209,6 +209,20 @@ Override the ASCII palette (comma\-separated indices such as
 .PD
 Use a custom ASCII art file for this run.
 .IP \[bu] 2
+\f[CR]\-\-logo\-image <PATH>\f[R]
+.PD 0
+.P
+.PD
+Render a PNG or PPM image as the logo through the kitty graphics or
+sixel protocol.
+.IP \[bu] 2
+\f[CR]\-\-logo\-protocol <MODE>\f[R]
+.PD 0
+.P
+.PD
+Choose the image logo protocol: \f[CR]auto\f[R],
+\f[CR]kitty\f[R], \f[CR]sixel\f[R] or \f[CR]ascii\f[R].
+.IP \[bu] 2
 \f[CR]\-\-theme <NAME>\f[R]
 .PD 0
 .P
@@ -422,7 +436,10 @@ $XDG_CONFIG_HOME/infors/
 .PP
 The configuration file is: \- \f[B]config.jsonc\f[R]: Includes
 \f[CR]flags\f[R], an ordered \f[CR]modules\f[R] (\f[CR]layout\f[R])
-array, and an optional \f[CR]logo\f[R] override.
+array, and an optional \f[CR]logo\f[R] override (\f[CR]type\f[R]
+\f[CR]auto\f[R]/\f[CR]file\f[R]/\f[CR]image\f[R],
+\f[CR]source\f[R], \f[CR]protocol\f[R] for image logos, and
+\f[CR]padding\f[R]).
 Use strings like \f[CR]\[dq]break\[dq]\f[R] for spacers or objects with
 \f[CR]type\f[R]/\f[CR]key\f[R] to control the output.
 JSONC keeps comments intact so every option is documented in place.
