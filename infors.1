@@ -422,6 +422,13 @@ The file name without \f[CR].jsonc\f[R] is the theme name unless the
 file sets \f[CR]name\f[R].
 \f[CR]assets/example\-theme.jsonc\f[R] is a commented example.
 .PP
+\f[CR]\-\-theme auto\f[R] (or \f[CR]\[dq]theme\[dq]: \[dq]auto\[dq]\f[R])
+derives a truecolor theme from the terminal palette using OSC 10/11/4
+queries, falling back to \f[CR]COLORFGBG\f[R] and then to
+\f[CR]default\f[R] with a warning.
+\f[CR]INFORS_TERMINAL_PALETTE\f[R] can supply a palette directly
+(\f[CR]fg=#eeeeee;bg=#101010;4=#3366cc\f[R]).
+.PP
 Precedence, highest first: \f[CR]\-\-no\-theme\f[R],
 \f[CR]\-\-theme <NAME>\f[R], the config \f[CR]theme\f[R] key, then
 \f[CR]default\f[R].
@@ -565,6 +572,14 @@ precedence.
 \f[CR]*.jsonc\f[R] theme files.
 Defaults to \f[CR]<config>/infors/themes\f[R]
 (\f[CR]%APPDATA%\\infors\\themes\f[R] on Windows).
+.IP \[bu] 2
+\f[B]INFORS_TERMINAL_PALETTE\f[R]: Palette used by
+\f[CR]\-\-theme auto\f[R] instead of querying the terminal
+(\f[CR]fg=#rrggbb;bg=#rrggbb;0=#rrggbb;...\f[R]).
+.IP \[bu] 2
+\f[B]COLORFGBG\f[R]: Fallback foreground/background indices for
+\f[CR]\-\-theme auto\f[R] when the terminal does not answer OSC
+queries.
 .IP \[bu] 2
 \f[B]XDG_CACHE_HOME\f[R]: Base directory for the on\-disk collector
 cache.
