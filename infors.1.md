@@ -71,6 +71,10 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
   Print a completion script for `bash`, `zsh`, `fish`, `powershell`, `nushell`, or `elvish`.
 - `--disk-path <LIST>`  
   Limit the disk module to specific mount points.
+- `--layout <MODE>`  
+  Pick the layout: `side-by-side` (logo beside info), `stacked` (logo above info) or `columns` (info in columns).
+- `--columns <N>`  
+  Number of columns for `--layout columns` (`0` picks a count from the terminal width).
 - `--ascii_distro <DISTRO>`  
   Override the ASCII art distribution for this run (e.g., `arch`, `ubuntu`, `debian`).
 - `--ascii_colors <COLORS>`  
