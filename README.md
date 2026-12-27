@@ -533,7 +533,7 @@ Rearrange, duplicate, or remove entries to customize your output. Insert `"break
 
 Besides the built-in collectors, these extra module types are available (run `infors --list-modules` for the full list):
 
-`swap`, `icons`, `cursor`, `wm_theme`, `local_ip`, `wifi`, `vpn`, `public_ip`, `terminal`, `locale`, `timezone`, `board`, `bios`, `boot_mode`, `virtualization`, `gpu_driver`, `battery_time`, `dark_mode`, `load`, `users`, `init`, `display_server`, `wsl`, `font`
+`swap`, `icons`, `cursor`, `wm_theme`, `local_ip`, `wifi`, `vpn`, `public_ip`, `terminal`, `locale`, `timezone`, `board`, `bios`, `boot_mode`, `virtualization`, `gpu_driver`, `battery_time`, `dark_mode`, `load`, `processes`, `users`, `init`, `display_server`, `wsl`, `font`
 
 ---
 
