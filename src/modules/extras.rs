@@ -157,6 +157,11 @@ pub static EXTRA_MODULES: &[ExtraModule] = &[
         label: "Sound",
         collect: sound,
     },
+    ExtraModule {
+        name: "wallpaper",
+        label: "Wallpaper",
+        collect: wallpaper,
+    },
 ];
 
 /// Extra modules slow enough to be worth caching. Their collector name doubles
@@ -1225,6 +1230,158 @@ fn parse_asound_cards(output: &str) -> Option<String> {
             None
         } else {
             Some(card.to_string())
+        }
+    })
+}
+
+/// Current desktop wallpaper path.
+fn wallpaper() -> Option<String> {
+    if cfg!(target_os = "linux") {
+        for key in ["picture-uri", "picture-uri-dark"] {
+            if let Some(value) = gsettings("org.gnome.desktop.background", key)
+                && let Some(path) = parse_wallpaper_uri(&value)
+            {
+                return Some(path);
+            }
+        }
+        if let Some(path) = kde_wallpaper() {
+            return Some(path);
+        }
+        if let Some(path) = xfce_wallpaper() {
+            return Some(path);
+        }
+        if let Some(path) = nitrogen_wallpaper() {
+            return Some(path);
+        }
+        if let Some(path) = hyprpaper_wallpaper() {
+            return Some(path);
+        }
+    }
+    if cfg!(target_os = "macos")
+        && let Some(output) = command(
+            "osascript",
+            &[
+                "-e",
+                "tell application \"System Events\" to get picture of current desktop",
+            ],
+        )
+    {
+        let path = output.trim().trim_matches('"').to_string();
+        if !path.is_empty() {
+            return Some(path);
+        }
+    }
+    if cfg!(windows)
+        && let Some(output) = command(
+            "reg",
+            &["query", "HKCU\\Control Panel\\Desktop", "/v", "WallPaper"],
+        )
+        && let Some(path) = parse_reg_wallpaper(&output)
+    {
+        return Some(path);
+    }
+    None
+}
+
+fn parse_wallpaper_uri(value: &str) -> Option<String> {
+    let value = value.trim().trim_matches('\'');
+    if value.is_empty() || value == "none" {
+        return None;
+    }
+    let path = value.strip_prefix("file://").unwrap_or(value);
+    let decoded = percent_decode(path);
+    if decoded.is_empty() {
+        None
+    } else {
+        Some(decoded)
+    }
+}
+
+fn percent_decode(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%'
+            && index + 2 < bytes.len()
+            && let Ok(byte) = u8::from_str_radix(&value[index + 1..index + 3], 16)
+        {
+            out.push(byte);
+            index += 3;
+            continue;
+        }
+        out.push(bytes[index]);
+        index += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn kde_wallpaper() -> Option<String> {
+    let home = dirs::home_dir()?;
+    let config =
+        std::fs::read_to_string(home.join(".config/plasma-org.kde.plasma.desktop-appletsrc"))
+            .ok()?;
+    let mut image = None;
+    for line in config.lines() {
+        if let Some(value) = line.trim().strip_prefix("Image=") {
+            let value = value.trim();
+            if !value.is_empty() {
+                image = Some(value.to_string());
+            }
+        }
+    }
+    image.and_then(|value| parse_wallpaper_uri(&value))
+}
+
+fn xfce_wallpaper() -> Option<String> {
+    let properties = command("xfconf-query", &["-c", "xfce4-desktop", "-l"])?;
+    let property = properties
+        .lines()
+        .map(str::trim)
+        .find(|line| line.ends_with("/last-image"))?;
+    let value = command("xfconf-query", &["-c", "xfce4-desktop", "-p", property])?;
+    parse_wallpaper_uri(&value)
+}
+
+fn nitrogen_wallpaper() -> Option<String> {
+    let home = dirs::home_dir()?;
+    let config = std::fs::read_to_string(home.join(".config/nitrogen/bg-saved.cfg")).ok()?;
+    config.lines().find_map(|line| {
+        let value = line.trim().strip_prefix("file=")?.trim();
+        parse_wallpaper_uri(value)
+    })
+}
+
+fn hyprpaper_wallpaper() -> Option<String> {
+    let home = dirs::home_dir()?;
+    let config = std::fs::read_to_string(home.join(".config/hypr/hyprpaper.conf")).ok()?;
+    for line in config.lines() {
+        let line = line.trim();
+        if let Some(value) = line.strip_prefix("wallpaper") {
+            let value = value.trim_start_matches([' ', '=']).trim();
+            let path = value.rsplit(',').next().unwrap_or(value).trim();
+            if let Some(path) = parse_wallpaper_uri(path) {
+                return Some(path);
+            }
+        }
+        if let Some(value) = line.strip_prefix("preload") {
+            let value = value.trim_start_matches([' ', '=']).trim();
+            if let Some(path) = parse_wallpaper_uri(value) {
+                return Some(path);
+            }
+        }
+    }
+    None
+}
+
+fn parse_reg_wallpaper(output: &str) -> Option<String> {
+    output.lines().find_map(|line| {
+        let (_, value) = line.split_once("REG_SZ")?;
+        let path = value.trim();
+        if path.is_empty() {
+            None
+        } else {
+            Some(path.to_string())
         }
     })
 }
