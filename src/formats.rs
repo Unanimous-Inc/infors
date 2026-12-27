@@ -4,6 +4,17 @@
 //! label/value rows as the terminal layout, without ANSI escapes, so the
 //! output can be pasted into a README, a page or a config file.
 
+/// Renders a JSON value as pretty JSON with a trailing newline.
+///
+/// Used by the introspection commands (`config`, `cache`, `--list-themes`,
+/// `--list-modules`) so their `--json` output matches the pretty layout of
+/// `infors --json`.
+pub fn render_json(value: &serde_json::Value) -> String {
+    let mut out = serde_json::to_string_pretty(value).unwrap_or_else(|_| "null".to_string());
+    out.push('\n');
+    out
+}
+
 /// Renders rows as a Markdown table.
 pub fn render_markdown(rows: &[(String, String)]) -> String {
     let mut out = String::from("# infors\n\n| Module | Value |\n| --- | --- |\n");
@@ -134,6 +145,19 @@ mod tests {
             ("Distro".to_string(), "Arch Linux".to_string()),
             ("Kernel".to_string(), "6.14.6-arch1-1".to_string()),
         ]
+    }
+
+    #[test]
+    fn json_renders_pretty_with_a_trailing_newline() {
+        let value = serde_json::json!({ "ok": true, "path": "/tmp/config.jsonc" });
+        let rendered = render_json(&value);
+        assert!(rendered.ends_with('\n'));
+        assert!(rendered.contains("\n  \"ok\": true,"));
+        assert!(rendered.contains("\"path\": \"/tmp/config.jsonc\""));
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&rendered).expect("valid JSON"),
+            value
+        );
     }
 
     #[test]
