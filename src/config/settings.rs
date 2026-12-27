@@ -102,6 +102,8 @@ pub struct Logo {
     pub logo_type: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protocol: Option<String>,
     #[serde(default)]
     pub padding: LogoPadding,
 }
