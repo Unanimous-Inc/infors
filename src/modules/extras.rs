@@ -947,13 +947,27 @@ fn dark_mode() -> Option<String> {
 
 /// 1/5/15 minute load average.
 fn load_average() -> Option<String> {
-    let loadavg = read_trimmed("/proc/loadavg")?;
-    let values: Vec<&str> = loadavg.split_whitespace().take(3).collect();
-    if values.len() == 3 {
-        Some(values.join(" "))
-    } else {
-        None
+    if let Some(loadavg) = read_trimmed("/proc/loadavg") {
+        let values: Vec<&str> = loadavg.split_whitespace().take(3).collect();
+        if values.len() == 3 {
+            return Some(values.join(" "));
+        }
     }
+
+    if cfg!(any(target_os = "macos", target_os = "freebsd"))
+        && let Some(output) = command("sysctl", &["-n", "vm.loadavg"])
+    {
+        let values: Vec<&str> = output
+            .trim_matches(|ch| ch == '{' || ch == '}' || ch == ' ' || ch == '\t')
+            .split_whitespace()
+            .take(3)
+            .collect();
+        if values.len() == 3 {
+            return Some(values.join(" "));
+        }
+    }
+
+    None
 }
 
 /// Number of running processes.
