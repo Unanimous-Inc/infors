@@ -3,6 +3,7 @@ mod cache;
 mod cli;
 mod config;
 mod core;
+mod formats;
 mod modules;
 #[cfg(test)]
 mod test_utils;
@@ -150,15 +151,38 @@ fn main() {
         return;
     }
 
-    if overrides.json {
-        match core.get_json() {
-            Ok(json) => println!("{json}"),
-            Err(err) => {
-                eprintln!("{err}");
-                std::process::exit(1);
+    let format =
+        overrides
+            .format
+            .as_deref()
+            .unwrap_or(if overrides.json { "json" } else { "text" });
+    match format {
+        "json" => {
+            match core.get_json() {
+                Ok(json) => println!("{json}"),
+                Err(err) => {
+                    eprintln!("{err}");
+                    std::process::exit(1);
+                }
             }
+            return;
         }
-        return;
+        "markdown" | "md" => {
+            let rows = core.get_plain_rows();
+            print!("{}", formats::render_markdown(&rows));
+            return;
+        }
+        "html" => {
+            let rows = core.get_plain_rows();
+            print!("{}", formats::render_html(&rows));
+            return;
+        }
+        "yaml" | "yml" => {
+            let rows = core.get_plain_rows();
+            print!("{}", formats::render_yaml(&rows));
+            return;
+        }
+        _ => {}
     }
 
     let info_layout = core.get_info_layout();
