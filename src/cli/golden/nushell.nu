@@ -19,6 +19,7 @@ module completions {
         --no-config                     # Ignore config files and use built-in defaults
         --donut                         # Spin the ASCII logo as a 3D donut (Ctrl+C to exit)
         --json                          # Print collected system info as JSON and exit
+        --format: string                # Output format (text, json, markdown, html, yaml)
         --timing                        # Print per-module wall time to stderr
         --no-cache                      # Disable the on-disk cache for this run
         --refresh                       # Ignore cached values and rewrite the cache
