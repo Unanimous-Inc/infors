@@ -404,8 +404,9 @@ config as plain JSON with no comment line, \f[CR]path\f[R] prints
 \f[CR]{"path": ...}\f[R] (plus \f[CR]"shell"\f[R] with
 \f[CR]\-\-shell\f[R]), \f[CR]check\f[R] prints
 \f[CR]{"ok": true, "flags": N, "modules": N, "warnings": [...]}\f[R]
-or a failure object with \f[CR]line\f[R], \f[CR]column\f[R],
-\f[CR]key\f[R], \f[CR]error\f[R] and \f[CR]hint\f[R], and
+or a failure object with \f[CR]error\f[R] and \f[CR]hint\f[R]
+(plus \f[CR]line\f[R], \f[CR]column\f[R] and \f[CR]key\f[R] when
+the file parsed far enough), and
 \f[CR]init\f[R]/\f[CR]edit\f[R] report \f[CR]ok\f[R] and
 \f[CR]path\f[R].
 The default text output is unchanged.

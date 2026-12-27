@@ -136,7 +136,7 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `config schema`  
   Print the bundled JSON Schema so editors can reference it without the file on disk.
 
-Every `config` action accepts `--json` (or `--format json`): `show` prints the effective config as plain JSON with no comment line, `path` prints `{"path": ...}` (plus `"shell"` with `--shell`), `check` prints `{"ok": true, "flags": N, "modules": N, "warnings": [...]}` or a failure object with `line`, `column`, `key`, `error` and `hint`, and `init`/`edit` report `ok` and `path`. The default text output is unchanged.
+Every `config` action accepts `--json` (or `--format json`): `show` prints the effective config as plain JSON with no comment line, `path` prints `{"path": ...}` (plus `"shell"` with `--shell`), `check` prints `{"ok": true, "flags": N, "modules": N, "warnings": [...]}` or a failure object with `error` and `hint` (plus `line`, `column` and `key` when the file parsed far enough), and `init`/`edit` report `ok` and `path`. The default text output is unchanged.
 
 Unknown keys and unknown module names are reported on stderr as warnings with a "did you mean" suggestion. They never abort a run, so existing configs keep working.
 

@@ -405,7 +405,7 @@ Validation is deliberately forgiving: unknown keys and unknown module names are 
 
 `config check` exits `0` when the file parses (warnings included) and `1` when it does not. `infors config --help` lists every subcommand, and every script from `--completions <shell>` completes them.
 
-Every `infors config` action accepts `--json` (or `--format json`): `show` prints the effective config as plain JSON with no comment line, `path` prints `{"path": ...}` (plus `"shell"` with `--shell`), `check` prints `{"ok": true, "flags": N, "modules": N, "warnings": [...]}` or a failure object with `line`, `column`, `key`, `error` and `hint`, and `init`/`edit` report `ok` and `path`. The default text output is unchanged.
+Every `infors config` action accepts `--json` (or `--format json`): `show` prints the effective config as plain JSON with no comment line, `path` prints `{"path": ...}` (plus `"shell"` with `--shell`), `check` prints `{"ok": true, "flags": N, "modules": N, "warnings": [...]}` or a failure object with `error` and `hint` (plus `line`, `column` and `key` when the file parsed far enough), and `init`/`edit` report `ok` and `path`. The default text output is unchanged.
 
 ---
 
