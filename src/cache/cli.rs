@@ -6,7 +6,7 @@
 
 use super::{CACHEABLE, CacheConfig, default_ttl_seconds, manage, unix_now};
 use crate::config::{self, diagnostics, settings::CacheSection};
-use crate::modules::helper::CliOverrides;
+use crate::modules::helper::{CliOverrides, wants_json};
 use std::path::Path;
 
 /// One `infors cache` action, as `--help` and the completion scripts describe it.
@@ -22,17 +22,17 @@ pub const ACTIONS: &[ActionInfo] = &[
     ActionInfo {
         name: "stats",
         summary: "Report what is cached, its size, age, TTL and state",
-        options: &[],
+        options: &["--json"],
     },
     ActionInfo {
         name: "clear",
         summary: "Delete cached entries",
-        options: &["--collector", "--all", "--yes"],
+        options: &["--collector", "--all", "--yes", "--json"],
     },
     ActionInfo {
         name: "prune",
         summary: "Remove expired, corrupt and older-schema entries",
-        options: &[],
+        options: &["--json"],
     },
 ];
 
@@ -170,9 +170,9 @@ pub fn run(command: &CacheCommand, overrides: &CliOverrides) -> i32 {
     };
 
     match command.action {
-        Action::Stats => stats(&config, &dir),
-        Action::Clear => clear(command, &config, &dir),
-        Action::Prune => prune(&config, &dir),
+        Action::Stats => stats(&config, &dir, overrides),
+        Action::Clear => clear(command, &config, &dir, overrides),
+        Action::Prune => prune(&config, &dir, overrides),
     }
 }
 
@@ -209,9 +209,42 @@ fn management_config(overrides: &CliOverrides) -> CacheConfig {
     CacheConfig::from_config(&section, false, false, overrides.cache_dir.as_deref())
 }
 
-fn stats(config: &CacheConfig, dir: &Path) -> i32 {
+fn stats(config: &CacheConfig, dir: &Path, overrides: &CliOverrides) -> i32 {
     let scan = manage::scan(dir, &config.ttl_seconds, unix_now());
     let evictions = manage::read_evictions(dir);
+    if wants_json(overrides) {
+        let collectors: Vec<serde_json::Value> = scan
+            .rows
+            .iter()
+            .map(|row| {
+                serde_json::json!({
+                    "collector": row.collector,
+                    "entries": row.entries,
+                    "bytes": row.bytes,
+                    "oldest_age": row.oldest_age,
+                    "newest_age": row.newest_age,
+                    "ttl": row.ttl,
+                    "state": row.state.map(|state| state.label()),
+                })
+            })
+            .collect();
+        print!(
+            "{}",
+            crate::formats::render_json(&serde_json::json!({
+                "dir": scan.dir.display().to_string(),
+                "exists": scan.exists,
+                "enabled": config.enabled,
+                "max_bytes": config.max_bytes,
+                "evictions": evictions,
+                "total_entries": scan.total_entries,
+                "total_bytes": scan.total_bytes,
+                "reclaimable_entries": scan.reclaimable_entries,
+                "reclaimable_bytes": scan.reclaimable_bytes,
+                "collectors": collectors,
+            }))
+        );
+        return 0;
+    }
     print!(
         "{}",
         manage::render_stats(&scan, config.enabled, config.max_bytes, evictions)
@@ -219,7 +252,13 @@ fn stats(config: &CacheConfig, dir: &Path) -> i32 {
     0
 }
 
-fn clear(command: &CacheCommand, config: &CacheConfig, dir: &Path) -> i32 {
+fn clear(
+    command: &CacheCommand,
+    config: &CacheConfig,
+    dir: &Path,
+    overrides: &CliOverrides,
+) -> i32 {
+    let json = wants_json(overrides);
     let now = unix_now();
     let scan = manage::scan(dir, &config.ttl_seconds, now);
 
@@ -228,15 +267,28 @@ fn clear(command: &CacheCommand, config: &CacheConfig, dir: &Path) -> i32 {
     let all = command.all || (command.collectors.is_empty() && command.yes);
 
     if command.collectors.is_empty() && !all {
-        println!("cache dir: {}", dir.display());
-        println!(
-            "would remove: {}, {}B",
-            manage::plural(scan.total_entries, "entry", "entries"),
-            scan.total_bytes
-        );
-        println!(
-            "❌ Nothing was deleted: pass --all (or --yes) to clear everything, or --collector <name> to pick a collector"
-        );
+        if json {
+            print!(
+                "{}",
+                crate::formats::render_json(&serde_json::json!({
+                    "dir": dir.display().to_string(),
+                    "deleted": false,
+                    "would_remove_entries": scan.total_entries,
+                    "would_remove_bytes": scan.total_bytes,
+                    "error": "Nothing was deleted: pass --all (or --yes) to clear everything, or --collector <name> to pick a collector",
+                }))
+            );
+        } else {
+            println!("cache dir: {}", dir.display());
+            println!(
+                "would remove: {}, {}B",
+                manage::plural(scan.total_entries, "entry", "entries"),
+                scan.total_bytes
+            );
+            println!(
+                "❌ Nothing was deleted: pass --all (or --yes) to clear everything, or --collector <name> to pick a collector"
+            );
+        }
         return 1;
     }
 
@@ -244,15 +296,27 @@ fn clear(command: &CacheCommand, config: &CacheConfig, dir: &Path) -> i32 {
         for name in &command.collectors {
             let on_disk = scan.entries.iter().any(|entry| &entry.collector == name);
             if !on_disk && default_ttl_seconds(name).is_none() {
-                println!("❌ Unknown collector `{name}`");
-                println!(
-                    "   cached collectors: {}",
-                    CACHEABLE
-                        .iter()
-                        .map(|(name, _)| *name)
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                );
+                if json {
+                    print!(
+                        "{}",
+                        crate::formats::render_json(&serde_json::json!({
+                            "dir": dir.display().to_string(),
+                            "deleted": false,
+                            "error": format!("Unknown collector `{name}`"),
+                            "cached_collectors": CACHEABLE.iter().map(|(name, _)| *name).collect::<Vec<_>>(),
+                        }))
+                    );
+                } else {
+                    println!("❌ Unknown collector `{name}`");
+                    println!(
+                        "   cached collectors: {}",
+                        CACHEABLE
+                            .iter()
+                            .map(|(name, _)| *name)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    );
+                }
                 return 1;
             }
         }
@@ -264,6 +328,22 @@ fn clear(command: &CacheCommand, config: &CacheConfig, dir: &Path) -> i32 {
         Some(command.collectors.as_slice())
     };
     let report = manage::clear(dir, targets, &config.ttl_seconds, now);
+
+    if json {
+        print!(
+            "{}",
+            crate::formats::render_json(&serde_json::json!({
+                "dir": dir.display().to_string(),
+                "deleted": true,
+                "removed": report.removed,
+                "removed_bytes": report.removed_bytes,
+                "collectors": report.collectors,
+                "failed": report.failed,
+                "dir_missing": report.dir_missing,
+            }))
+        );
+        return if report.failed > 0 { 1 } else { 0 };
+    }
 
     println!("cache dir: {}", dir.display());
     if report.dir_missing {
@@ -291,8 +371,30 @@ fn clear(command: &CacheCommand, config: &CacheConfig, dir: &Path) -> i32 {
     0
 }
 
-fn prune(config: &CacheConfig, dir: &Path) -> i32 {
+fn prune(config: &CacheConfig, dir: &Path, overrides: &CliOverrides) -> i32 {
     let report = manage::prune(dir, &config.ttl_seconds, unix_now());
+
+    if wants_json(overrides) {
+        let removed_by_state: serde_json::Map<String, serde_json::Value> = report
+            .removed_by_state
+            .iter()
+            .map(|(state, count)| (state.label().to_string(), serde_json::json!(count)))
+            .collect();
+        print!(
+            "{}",
+            crate::formats::render_json(&serde_json::json!({
+                "dir": dir.display().to_string(),
+                "dir_missing": report.dir_missing,
+                "removed": report.removed,
+                "removed_bytes": report.removed_bytes,
+                "kept": report.kept,
+                "kept_bytes": report.kept_bytes,
+                "failed": report.failed,
+                "removed_by_state": removed_by_state,
+            }))
+        );
+        return if report.failed > 0 { 1 } else { 0 };
+    }
 
     if report.dir_missing {
         println!("cache dir: {} (missing)", dir.display());
@@ -331,6 +433,7 @@ OPTIONS:
 GLOBAL:
       --cache-dir <path>  Act on this directory instead of the configured one
       --no-config         Ignore the config file and use the built-in TTLs
+      --json              Print stats, clear and prune reports as JSON
 
 NOTES:
   An entry is only ever an optimization, so deleting one costs nothing but a
@@ -339,6 +442,7 @@ NOTES:
 
 EXAMPLES:
   infors cache stats                       📊 What is cached, and how big?
+  infors cache stats --json                🧾 The same report for scripts
   infors cache prune                       🧹 Reclaim expired and corrupt entries
   infors cache clear --all                 🗑️  Delete everything
   infors cache clear --collector packages  🗑️  Delete one collector

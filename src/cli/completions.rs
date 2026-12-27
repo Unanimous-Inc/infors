@@ -25,7 +25,7 @@ const CONFIG_SHARED: &[&str] = &["--config", "--no-config"];
 const CACHE_SHARED: &[&str] = &["--config", "--no-config", "--cache-dir"];
 
 /// Options that only apply to one `config` action.
-const CONFIG_ACTION_OPTIONS: &[&str] = &["--shell", "--force"];
+const CONFIG_ACTION_OPTIONS: &[&str] = &["--shell", "--force", "--json"];
 
 /// Column the nushell generator aligns its `# comments` at.
 const NU_COMMENT_COLUMN: usize = 40;
@@ -291,6 +291,7 @@ fn cache_option_names() -> Vec<String> {
         .map(|name| (*name).to_string())
         .collect();
     names.extend(surface_names(Surface::Cache));
+    names.push("--json".to_string());
     names
 }
 
@@ -882,7 +883,7 @@ mod tests {
         let powershell = render("powershell");
         assert!(
             powershell.contains(
-                "$cacheOptions = @('--config', '--no-config', '--cache-dir', '--collector', '--all', '--yes')"
+                "$cacheOptions = @('--config', '--no-config', '--cache-dir', '--collector', '--all', '--yes', '--json')"
             ),
             "powershell cache completions miss a documented global option"
         );

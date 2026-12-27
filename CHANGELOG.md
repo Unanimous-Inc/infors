@@ -8,6 +8,13 @@ All notable changes to infors are documented here. The format follows
 
 ### Added
 
+- `--json` (or `--format json`) now works on every `infors config` and `infors cache` action and
+  on `--list-themes` and `--list-modules`. `config show --json` prints the effective config as
+  plain JSON with no comment line, `config check --json` reports `ok`, flag and module counts,
+  warnings or the failure location, `config path --json` reports the path (and the `--shell`
+  export line), `cache stats --json` reports the per-collector rows and totals, `clear` and
+  `prune` report what they removed or kept, and the list commands print `{"themes": [...]}` and
+  `{"modules": [...]}`. Default text output is unchanged.
 - Network modules: `wifi` reports the active Wi-Fi SSID, `vpn` reports an active VPN tunnel
   (WireGuard, OpenVPN, Tailscale, ZeroTier, PPP, IPsec and similar interfaces), and `public_ip`
   reports the public address. `public_ip` makes an outbound HTTPS request, so it stays disabled

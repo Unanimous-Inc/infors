@@ -359,6 +359,8 @@ Corrupt, truncated, stale-schema and unknown files are counted in the total as r
 
 `cache clear` refuses to guess: with neither `--all` nor `--collector` it prints how much it would remove and exits non-zero, and `--yes` on its own means "yes, everything". A missing cache directory is reported as empty rather than as an error. Both `clear` and `prune` are safe to run while another `infors` is running: a file that disappears first counts as reclaimed, and a failed delete is reported on stderr and makes the command exit `1`.
 
+Every `infors cache` action accepts `--json` (or `--format json`) and prints a JSON report instead of the text table. `cache stats --json` reports `dir`, `exists`, `enabled`, `max_bytes`, `evictions`, the totals and a `collectors` array whose rows carry `collector`, `entries`, `bytes`, `oldest_age`, `newest_age`, `ttl` and `state`. `clear` and `prune` report `removed`, `removed_bytes`, `failed` and what was kept or would be removed; exit codes are unchanged.
+
 ### Reloading Configs
 
 infors reads configuration at startup. When you update `config.jsonc`:
@@ -402,6 +404,8 @@ Validation is deliberately forgiving: unknown keys and unknown module names are 
 ```
 
 `config check` exits `0` when the file parses (warnings included) and `1` when it does not. `infors config --help` lists every subcommand, and every script from `--completions <shell>` completes them.
+
+Every `infors config` action accepts `--json` (or `--format json`): `show` prints the effective config as plain JSON with no comment line, `path` prints `{"path": ...}` (plus `"shell"` with `--shell`), `check` prints `{"ok": true, "flags": N, "modules": N, "warnings": [...]}` or a failure object with `error` and `hint` (plus `line`, `column` and `key` when the file parsed far enough), and `init`/`edit` report `ok` and `path`. The default text output is unchanged.
 
 ---
 
@@ -617,8 +621,8 @@ Combine with other tools:
   - `infors --config <path>` — Load configuration from a custom JSONC file.
   - `infors --no-config` — Ignore files and boot with compiled-in defaults.
   - `infors --list-options` — Print every config key with a short description.
-  - `infors --list-modules` — List every module name usable in the layout.
-  - `infors --json` — Print collected values as JSON and exit.
+  - `infors --list-modules` — List every module name usable in the layout (`--json` prints `{"modules": [...]}`).
+  - `infors --json` — Print collected values as JSON and exit; also accepted by `config`, `cache`, `--list-themes` and `--list-modules`.
   - `infors --format <format>` — Render the layout as `text`, `json`, `markdown`, `html` or `yaml`.
   - `infors --timing` — Print per-module wall time (and cache hits) to stderr.
   - `infors --no-cache` — Disable the on-disk cache for this run.
@@ -650,7 +654,7 @@ Combine with other tools:
   | `--distro-display <mode>` | `--distro-display name_model_arch` | Adjust distro detail level. |
   | `--cpu-temp-unit <unit>` | `--cpu-temp-unit off` | Choose `C`, `F`, or disable CPU temperature output. |
   | `--theme <name>` | `--theme nord` | Use a bundled, user or `auto` color theme for this run. |
-  | `--list-themes` | `--list-themes` | Preview every theme with its source and a swatch line. |
+  | `--list-themes` | `--list-themes` | Preview every theme with its source and a swatch line (`--json` prints the list as JSON). |
   | `--no-theme` | `--no-theme` | Ignore config/CLI themes and use the built-in default. |
 
 - **Boolean toggles**
@@ -682,6 +686,7 @@ Combine with other tools:
   - `infors config edit` — Open the config in `$VISUAL`/`$EDITOR`.
   - `infors config show` — Print the effective merged config (defaults + file + `--flags`) as JSONC.
   - `infors config schema` — Print the bundled JSON Schema.
+  - Every `config` and `cache` subcommand also accepts `--json` (or `--format json`) for a machine-readable report.
 
 - **Easter eggs**
   - `--donut` — Spin the ASCII logo as a 3D donut in the terminal. Press Ctrl+C to exit; when output is piped, a single frame is printed. Piped ASCII input is used as the donut texture, e.g. `fortune | cowsay | infors --donut`.

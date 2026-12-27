@@ -1301,10 +1301,7 @@ pub fn ascii_palette(theme: &Theme) -> HashMap<&'static str, &'static str> {
 /// colors and the source of the theme (`bundled` or `user`). Passing `false`
 /// (as `NO_COLOR` / `--no-color` do) prints plain text.
 pub fn list_themes(color: bool, user: &UserThemes) -> String {
-    let rows: Vec<(&Theme, &'static str)> = std::iter::once((&AUTO_THEME, "auto"))
-        .chain(THEMES.iter().map(|theme| (theme, "bundled")))
-        .chain(user.themes().iter().map(|theme| (*theme, "user")))
-        .collect();
+    let rows = theme_rows(user);
     let width = rows
         .iter()
         .map(|(theme, _)| theme.name.len())
@@ -1343,6 +1340,43 @@ pub fn list_themes(color: bool, user: &UserThemes) -> String {
     }
 
     out
+}
+
+/// Renders the theme listing as JSON for scripts: one entry per theme with
+/// its name, source (`auto`, `bundled` or `user`), description and palette.
+pub fn list_themes_json(user: &UserThemes) -> String {
+    let themes: Vec<serde_json::Value> = theme_rows(user)
+        .into_iter()
+        .map(|(theme, origin)| {
+            let palette = theme.palette.map(|palette| {
+                serde_json::json!({
+                    "title": palette.title,
+                    "label": palette.label,
+                    "value": palette.value,
+                    "accent": palette.accent,
+                    "key": palette.key,
+                    "separator": palette.separator,
+                    "error": palette.error,
+                    "warn": palette.warn,
+                    "ascii": palette.ascii,
+                })
+            });
+            serde_json::json!({
+                "name": theme.name,
+                "source": origin,
+                "description": theme.description,
+                "palette": palette,
+            })
+        })
+        .collect();
+    crate::formats::render_json(&serde_json::json!({ "themes": themes }))
+}
+
+fn theme_rows(user: &UserThemes) -> Vec<(&Theme, &'static str)> {
+    std::iter::once((&AUTO_THEME, "auto"))
+        .chain(THEMES.iter().map(|theme| (theme, "bundled")))
+        .chain(user.themes().iter().map(|theme| (*theme, "user")))
+        .collect()
 }
 
 fn normalize(value: &str) -> String {
@@ -1570,6 +1604,25 @@ mod tests {
         }
         assert!(!listing.contains('\x1b'));
         assert!(listing.contains("bundled"));
+    }
+
+    #[test]
+    fn json_listing_reports_every_theme_and_source() {
+        let listing = list_themes_json(&UserThemes::default());
+        let parsed: serde_json::Value = serde_json::from_str(&listing).expect("valid JSON");
+        let themes = parsed["themes"].as_array().expect("themes array");
+        assert_eq!(themes.len(), BEDROCK.len() + 1);
+        assert_eq!(themes[0]["name"], "auto");
+        assert_eq!(themes[0]["source"], "auto");
+        assert!(themes[0]["palette"].is_null());
+        let nord = themes
+            .iter()
+            .find(|theme| theme["name"] == "nord")
+            .expect("nord row");
+        assert_eq!(nord["source"], "bundled");
+        assert!(nord["palette"]["title"].is_string());
+        assert_eq!(nord["palette"]["ascii"].as_array().expect("ascii").len(), 8);
+        assert!(!listing.contains('\x1b'));
     }
 
     #[test]

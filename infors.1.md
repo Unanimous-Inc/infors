@@ -50,7 +50,7 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `--no-config`  
   Ignore files and run with built-in defaults.
 - `--json`  
-  Print collected system information as JSON and exit.
+  Print collected system information as JSON and exit. Also accepted by `config`, `cache`, `--list-themes` and `--list-modules` to print their result as JSON.
 - `--format <FORMAT>`  
   Render the collected layout as `text` (default), `json`, `markdown`, `html` or `yaml`. `--json` is shorthand for `--format json`.
 - `--timing`  
@@ -66,7 +66,7 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `--modules <LIST>`  
   Build the layout from the listed modules (comma-separated).
 - `--list-modules`  
-  List every module name accepted in the layout.
+  List every module name accepted in the layout. With `--json`, print `{"modules": [...]}` instead.
 - `--completions <SHELL>`  
   Print a completion script for `bash`, `zsh`, `fish`, `powershell`, `nushell`, or `elvish`.
 - `--disk-path <LIST>`  
@@ -88,7 +88,7 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `--theme <NAME>`  
   Use a color theme for this run: a bundled one (for example `nord` or `catppuccin-mocha`), `auto` from the terminal palette, or one from the themes directory.
 - `--list-themes`  
-  List every theme with a preview swatch line and its source (`auto`, `bundled` or `user`), then exit.
+  List every theme with a preview swatch line and its source (`auto`, `bundled` or `user`), then exit. With `--json`, print `{"themes": [...]}` with each theme's `name`, `source`, `description` and `palette`.
 - `--no-theme`  
   Ignore config and CLI themes and use the built-in default palette.
 - `--color-blocks <GLYPH>`  
@@ -136,6 +136,8 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `config schema`  
   Print the bundled JSON Schema so editors can reference it without the file on disk.
 
+Every `config` action accepts `--json` (or `--format json`): `show` prints the effective config as plain JSON with no comment line, `path` prints `{"path": ...}` (plus `"shell"` with `--shell`), `check` prints `{"ok": true, "flags": N, "modules": N, "warnings": [...]}` or a failure object with `error` and `hint` (plus `line`, `column` and `key` when the file parsed far enough), and `init`/`edit` report `ok` and `path`. The default text output is unchanged.
+
 Unknown keys and unknown module names are reported on stderr as warnings with a "did you mean" suggestion. They never abort a run, so existing configs keep working.
 
 - `cache stats`  
@@ -144,6 +146,8 @@ Unknown keys and unknown module names are reported on stderr as warnings with a 
   Delete the named collectors' entries, or every entry with `--all`. With neither flag it prints what it would remove and removes nothing; `--yes` on its own clears everything. A missing cache directory is reported as empty, not as an error.
 - `cache prune`  
   Delete entries that are expired, corrupt, older-schema, or belong to a collector that is no longer cached, and report the bytes reclaimed. Safe to run while `infors` is running.
+
+Every `cache` action accepts `--json` (or `--format json`): `stats` reports `dir`, `exists`, `enabled`, `max_bytes`, `evictions`, totals and a `collectors` array whose rows carry `collector`, `entries`, `bytes`, `oldest_age`, `newest_age`, `ttl` and `state`; `clear` and `prune` report `removed`, `removed_bytes`, `failed` and what was kept or would be removed. Exit codes are unchanged.
 
 Nothing outside the resolved cache directory is ever modified, and a failed delete is reported on stderr and makes the command exit `1`.
 
@@ -204,6 +208,12 @@ Note that the Linux build links `libX11` and `libXrandr`; both must be present t
   Validate the config and report the line, column, and key of any problem.
 - `infors config show --memory-unit gib --only cpu,memory`  
   Show the effective configuration with those flags applied.
+- `infors config show --json`  
+  Print the effective configuration as plain JSON for scripts.
+- `infors cache stats --json`  
+  Print the cache report as JSON.
+- `infors --list-themes --json`  
+  Print every theme with its source and palette as JSON.
 - `infors --theme nord-ish`  
   Use a user theme whose palette lives in `$XDG_CONFIG_HOME/infors/themes/nord-ish.jsonc`.
 - `fortune | cowsay | infors`  

@@ -106,6 +106,9 @@ Ignore files and run with built\-in defaults.
 .P
 .PD
 Print collected system information as JSON and exit.
+Also accepted by \f[CR]config\f[R], \f[CR]cache\f[R],
+\f[CR]\-\-list\-themes\f[R] and \f[CR]\-\-list\-modules\f[R]
+to print their result as JSON.
 .IP \[bu] 2
 \f[CR]\-\-format <FORMAT>\f[R]
 .PD 0
@@ -159,6 +162,8 @@ Build the layout from the listed modules (comma\-separated).
 .P
 .PD
 List every module name accepted in the layout.
+With \f[CR]\-\-json\f[R], print
+\f[CR]{"modules": [...]}\f[R] instead.
 .IP \[bu] 2
 \f[CR]\-\-completions <SHELL>\f[R]
 .PD 0
@@ -239,6 +244,10 @@ directory.
 List every theme with a preview swatch line and its source
 (\f[CR]auto\f[R], \f[CR]bundled\f[R] or \f[CR]user\f[R]), then
 exit.
+With \f[CR]\-\-json\f[R], print
+\f[CR]{"themes": [...]}\f[R] with each theme\[aq]s
+\f[CR]name\f[R], \f[CR]source\f[R], \f[CR]description\f[R] and
+\f[CR]palette\f[R].
 .IP \[bu] 2
 \f[CR]\-\-no\-theme\f[R]
 .PD 0
@@ -389,6 +398,19 @@ file, then any flags given on the command line\[em]as JSONC.
 Print the bundled JSON Schema so editors can reference it without the
 file on disk.
 .PP
+Every \f[CR]config\f[R] action accepts \f[CR]\-\-json\f[R] (or
+\f[CR]\-\-format json\f[R]): \f[CR]show\f[R] prints the effective
+config as plain JSON with no comment line, \f[CR]path\f[R] prints
+\f[CR]{"path": ...}\f[R] (plus \f[CR]"shell"\f[R] with
+\f[CR]\-\-shell\f[R]), \f[CR]check\f[R] prints
+\f[CR]{"ok": true, "flags": N, "modules": N, "warnings": [...]}\f[R]
+or a failure object with \f[CR]error\f[R] and \f[CR]hint\f[R]
+(plus \f[CR]line\f[R], \f[CR]column\f[R] and \f[CR]key\f[R] when
+the file parsed far enough), and
+\f[CR]init\f[R]/\f[CR]edit\f[R] report \f[CR]ok\f[R] and
+\f[CR]path\f[R].
+The default text output is unchanged.
+.PP
 Unknown keys and unknown module names are reported on stderr as
 warnings with a \[dq]did you mean\[dq] suggestion.
 They never abort a run, so existing configs keep working.
@@ -423,6 +445,18 @@ A missing cache directory is reported as empty, not as an error.
 Delete entries that are expired, corrupt, older\-schema, or belong to a
 collector that is no longer cached, and report the bytes reclaimed.
 Safe to run while \f[CR]infors\f[R] is running.
+.PP
+Every \f[CR]cache\f[R] action accepts \f[CR]\-\-json\f[R] (or
+\f[CR]\-\-format json\f[R]): \f[CR]stats\f[R] reports
+\f[CR]dir\f[R], \f[CR]exists\f[R], \f[CR]enabled\f[R],
+\f[CR]max_bytes\f[R], \f[CR]evictions\f[R], totals and a
+\f[CR]collectors\f[R] array whose rows carry \f[CR]collector\f[R],
+\f[CR]entries\f[R], \f[CR]bytes\f[R], \f[CR]oldest_age\f[R],
+\f[CR]newest_age\f[R], \f[CR]ttl\f[R] and \f[CR]state\f[R];
+\f[CR]clear\f[R] and \f[CR]prune\f[R] report \f[CR]removed\f[R],
+\f[CR]removed_bytes\f[R], \f[CR]failed\f[R] and what was kept or
+would be removed.
+Exit codes are unchanged.
 .PP
 Nothing outside the resolved cache directory is ever modified, and a
 failed delete is reported on stderr and makes the command exit
@@ -562,6 +596,24 @@ problem.
 .P
 .PD
 Show the effective configuration with those flags applied.
+.IP \[bu] 2
+\f[CR]infors config show \-\-json\f[R]
+.PD 0
+.P
+.PD
+Print the effective configuration as plain JSON for scripts.
+.IP \[bu] 2
+\f[CR]infors cache stats \-\-json\f[R]
+.PD 0
+.P
+.PD
+Print the cache report as JSON.
+.IP \[bu] 2
+\f[CR]infors \-\-list\-themes \-\-json\f[R]
+.PD 0
+.P
+.PD
+Print every theme with its source and palette as JSON.
 .IP \[bu] 2
 \f[CR]infors \-\-theme nord\-ish\f[R]
 .PD 0

@@ -19,9 +19,9 @@ complete -c infors -l plain
 complete -c infors -l theme -r -f -a "default catppuccin-mocha catppuccin-latte gruvbox-dark nord tokyo-night dracula solarized-dark monochrome" -d "Use a color theme, bundled or from the themes dir"
 complete -c infors -l list-themes
 complete -c infors -l no-theme
-complete -c infors -l modules -r -f -a "titles os distro model kernel os_age uptime packages shell wm de cpu gpu memory disk resolution theme battery song colors swap icons cursor wm_theme local_ip wifi vpn public_ip terminal locale timezone time board bios boot_mode virtualization gpu_driver battery_time dark_mode load users init display_server wsl font sound wallpaper editor" -d "Build the layout from a module list (comma-separated)"
-complete -c infors -l only -r -f -a "titles os distro model kernel os_age uptime packages shell wm de cpu gpu memory disk resolution theme battery song colors swap icons cursor wm_theme local_ip wifi vpn public_ip terminal locale timezone time board bios boot_mode virtualization gpu_driver battery_time dark_mode load users init display_server wsl font sound wallpaper editor" -d "Render only listed modules (comma-separated)"
-complete -c infors -l hide -r -f -a "titles os distro model kernel os_age uptime packages shell wm de cpu gpu memory disk resolution theme battery song colors swap icons cursor wm_theme local_ip wifi vpn public_ip terminal locale timezone time board bios boot_mode virtualization gpu_driver battery_time dark_mode load users init display_server wsl font sound wallpaper editor" -d "Hide listed modules (comma-separated)"
+complete -c infors -l modules -r -f -a "titles os distro model kernel os_age uptime packages shell wm de cpu gpu memory disk resolution theme battery song colors swap icons cursor wm_theme local_ip wifi vpn public_ip terminal locale timezone time board bios boot_mode virtualization gpu_driver battery_time dark_mode load processes users init display_server wsl font sound wallpaper editor" -d "Build the layout from a module list (comma-separated)"
+complete -c infors -l only -r -f -a "titles os distro model kernel os_age uptime packages shell wm de cpu gpu memory disk resolution theme battery song colors swap icons cursor wm_theme local_ip wifi vpn public_ip terminal locale timezone time board bios boot_mode virtualization gpu_driver battery_time dark_mode load processes users init display_server wsl font sound wallpaper editor" -d "Render only listed modules (comma-separated)"
+complete -c infors -l hide -r -f -a "titles os distro model kernel os_age uptime packages shell wm de cpu gpu memory disk resolution theme battery song colors swap icons cursor wm_theme local_ip wifi vpn public_ip terminal locale timezone time board bios boot_mode virtualization gpu_driver battery_time dark_mode load processes users init display_server wsl font sound wallpaper editor" -d "Hide listed modules (comma-separated)"
 complete -c infors -l ascii_distro
 complete -c infors -l ascii_colors
 complete -c infors -l custom_ascii_path
@@ -77,7 +77,13 @@ complete -c infors -n "__fish_seen_subcommand_from edit" -l config -r -d "Config
 complete -c infors -n "__fish_seen_subcommand_from show" -l config -r -d "Config file to use"
 complete -c infors -n "__fish_seen_subcommand_from schema" -l config -r -d "Config file to use"
 complete -c infors -n "__fish_seen_subcommand_from path" -l shell -d "Print an export line"
+complete -c infors -n "__fish_seen_subcommand_from path" -l json -d "Print system info or command results as JSON and exit"
 complete -c infors -n "__fish_seen_subcommand_from init" -l force -s f -d "Overwrite existing config"
+complete -c infors -n "__fish_seen_subcommand_from init" -l json -d "Print system info or command results as JSON and exit"
+complete -c infors -n "__fish_seen_subcommand_from check" -l json -d "Print system info or command results as JSON and exit"
+complete -c infors -n "__fish_seen_subcommand_from edit" -l json -d "Print system info or command results as JSON and exit"
+complete -c infors -n "__fish_seen_subcommand_from show" -l json -d "Print system info or command results as JSON and exit"
+complete -c infors -n "__fish_seen_subcommand_from schema" -l json -d "Print system info or command results as JSON and exit"
 complete -c infors -l collector
 complete -c infors -l all
 complete -c infors -l yes
@@ -85,6 +91,9 @@ complete -c infors -n "__fish_use_subcommand" -a cache -d "Inspect and clear the
 complete -c infors -n "__fish_seen_subcommand_from cache" -a stats -d "Report what is cached, its size, age, TTL and state"
 complete -c infors -n "__fish_seen_subcommand_from cache" -a clear -d "Delete cached entries"
 complete -c infors -n "__fish_seen_subcommand_from cache" -a prune -d "Remove expired, corrupt and older-schema entries"
+complete -c infors -n "__fish_seen_subcommand_from stats" -l json -d "Print system info or command results as JSON and exit"
 complete -c infors -n "__fish_seen_subcommand_from clear" -l collector -d "Delete this collector's entry (repeatable)"
 complete -c infors -n "__fish_seen_subcommand_from clear" -l all -d "Delete every cached entry"
 complete -c infors -n "__fish_seen_subcommand_from clear" -l yes -s y -d "Delete everything without a target"
+complete -c infors -n "__fish_seen_subcommand_from clear" -l json -d "Print system info or command results as JSON and exit"
+complete -c infors -n "__fish_seen_subcommand_from prune" -l json -d "Print system info or command results as JSON and exit"

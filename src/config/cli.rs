@@ -8,7 +8,7 @@
 use super::{
     active_config_path, diagnostics, diagnostics::CheckOutcome, settings, settings::Config,
 };
-use crate::modules::helper::CliOverrides;
+use crate::modules::helper::{CliOverrides, wants_json};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -28,32 +28,32 @@ pub const ACTIONS: &[ActionInfo] = &[
     ActionInfo {
         name: "path",
         summary: "Print the active config path",
-        options: &["--shell"],
+        options: &["--shell", "--json"],
     },
     ActionInfo {
         name: "init",
         summary: "Write the default config if missing",
-        options: &["--force"],
+        options: &["--force", "--json"],
     },
     ActionInfo {
         name: "check",
         summary: "Validate the config and report errors",
-        options: &[],
+        options: &["--json"],
     },
     ActionInfo {
         name: "edit",
         summary: "Open the config in $VISUAL/$EDITOR",
-        options: &[],
+        options: &["--json"],
     },
     ActionInfo {
         name: "show",
         summary: "Print the effective merged config",
-        options: &[],
+        options: &["--json"],
     },
     ActionInfo {
         name: "schema",
         summary: "Print the bundled JSON Schema",
-        options: &[],
+        options: &["--json"],
     },
 ];
 
@@ -193,12 +193,12 @@ pub fn parse(
 pub fn run(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
     match command.action {
         Action::Path => {
-            print_path(command);
+            print_path(command, overrides);
             0
         }
-        Action::Init => init(command),
-        Action::Check => check(command),
-        Action::Edit => edit(command),
+        Action::Init => init(command, overrides),
+        Action::Check => check(command, overrides),
+        Action::Edit => edit(command, overrides),
         Action::Show => show(command, overrides),
         Action::Schema => {
             print!("{}", super::SCHEMA_JSON);
@@ -210,21 +210,37 @@ pub fn run(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
     }
 }
 
-fn print_path(command: &ConfigCommand) {
+fn print_path(command: &ConfigCommand, overrides: &CliOverrides) {
     let path = active_config_path(command.config_path.as_deref());
-    if command.shell
-        && let Some(base) = path.parent().and_then(Path::parent)
-    {
-        println!(
-            "export XDG_CONFIG_HOME={}",
-            shell_quote(&base.display().to_string())
-        );
+    let shell_line = if command.shell {
+        path.parent().and_then(Path::parent).map(|base| {
+            format!(
+                "export XDG_CONFIG_HOME={}",
+                shell_quote(&base.display().to_string())
+            )
+        })
+    } else {
+        None
+    };
+
+    if wants_json(overrides) {
+        let mut value = serde_json::json!({ "path": path.display().to_string() });
+        if command.shell {
+            value["shell"] = serde_json::json!(shell_line);
+        }
+        print!("{}", crate::formats::render_json(&value));
+        return;
+    }
+
+    if let Some(line) = shell_line {
+        println!("{line}");
         return;
     }
     println!("{}", path.display());
 }
 
-fn init(command: &ConfigCommand) -> i32 {
+fn init(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
+    let json = wants_json(overrides);
     if command.config_path.is_some() {
         eprintln!("⚠️ `config init` always writes the default location; ignoring --config");
     }
@@ -232,33 +248,92 @@ fn init(command: &ConfigCommand) -> i32 {
 
     match super::write_default_config(command.force) {
         Ok(true) => {
-            println!("✔️ Wrote default config: {}", path.display());
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": true,
+                        "path": path.display().to_string(),
+                        "created": true,
+                    }))
+                );
+            } else {
+                println!("✔️ Wrote default config: {}", path.display());
+            }
             0
         }
         Ok(false) => {
-            println!("✔️ Config already exists: {}", path.display());
-            println!("   use `infors config init --force` to overwrite it with the defaults");
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": true,
+                        "path": path.display().to_string(),
+                        "created": false,
+                    }))
+                );
+            } else {
+                println!("✔️ Config already exists: {}", path.display());
+                println!("   use `infors config init --force` to overwrite it with the defaults");
+            }
             0
         }
         Err(err) => {
-            eprintln!("❌ Could not write {}: {err}", path.display());
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "error": format!("Could not write {}: {err}", path.display()),
+                    }))
+                );
+            } else {
+                eprintln!("❌ Could not write {}: {err}", path.display());
+            }
             1
         }
     }
 }
 
-fn check(command: &ConfigCommand) -> i32 {
+fn check(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
     let path = active_config_path(command.config_path.as_deref());
+    let json = wants_json(overrides);
 
     let source = match std::fs::read_to_string(&path) {
         Ok(source) => source,
         Err(err) if err.kind() == io::ErrorKind::NotFound => {
-            eprintln!("❌ No config file at {}", path.display());
-            eprintln!("   hint: run `infors config init` to create one, or pass --config <path>");
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "error": format!("No config file at {}", path.display()),
+                        "hint": "run `infors config init` to create one, or pass --config <path>",
+                    }))
+                );
+            } else {
+                eprintln!("❌ No config file at {}", path.display());
+                eprintln!(
+                    "   hint: run `infors config init` to create one, or pass --config <path>"
+                );
+            }
             return 1;
         }
         Err(err) => {
-            eprintln!("❌ Could not read {}: {err}", path.display());
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "error": format!("Could not read {}: {err}", path.display()),
+                    }))
+                );
+            } else {
+                eprintln!("❌ Could not read {}: {err}", path.display());
+            }
             return 1;
         }
     };
@@ -269,7 +344,28 @@ fn check(command: &ConfigCommand) -> i32 {
             flags,
             modules,
         } => {
-            if warnings.is_empty() {
+            if json {
+                let warnings: Vec<serde_json::Value> = warnings
+                    .iter()
+                    .map(|warning| {
+                        serde_json::json!({
+                            "message": warning.message,
+                            "line": warning.line,
+                            "column": warning.column,
+                        })
+                    })
+                    .collect();
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": true,
+                        "path": path.display().to_string(),
+                        "flags": flags,
+                        "modules": modules,
+                        "warnings": warnings,
+                    }))
+                );
+            } else if warnings.is_empty() {
                 println!(
                     "✔️ Config OK: {} ({flags} flags keys, {modules} modules)",
                     path.display()
@@ -298,44 +394,120 @@ fn check(command: &ConfigCommand) -> i32 {
             message,
             hint,
         } => {
-            eprintln!("❌ {}:{line}:{column}", path.display());
-            if let Some(key) = key {
-                eprintln!("   key:   {key}");
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "line": line,
+                        "column": column,
+                        "key": key,
+                        "error": message,
+                        "hint": hint,
+                    }))
+                );
+            } else {
+                eprintln!("❌ {}:{line}:{column}", path.display());
+                if let Some(key) = key {
+                    eprintln!("   key:   {key}");
+                }
+                eprintln!("   error: {message}");
+                eprintln!("   hint:  {hint}");
             }
-            eprintln!("   error: {message}");
-            eprintln!("   hint:  {hint}");
             1
         }
     }
 }
 
-fn edit(command: &ConfigCommand) -> i32 {
+fn edit(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
+    let json = wants_json(overrides);
     let path = active_config_path(command.config_path.as_deref());
 
     let Some((program, extra_args)) = editor_command() else {
-        eprintln!("❌ No editor configured (set $VISUAL or $EDITOR).");
-        eprintln!("   Edit this file directly instead: {}", path.display());
+        if json {
+            print!(
+                "{}",
+                crate::formats::render_json(&serde_json::json!({
+                    "ok": false,
+                    "path": path.display().to_string(),
+                    "error": "No editor configured (set $VISUAL or $EDITOR).",
+                    "hint": format!("Edit this file directly instead: {}", path.display()),
+                }))
+            );
+        } else {
+            eprintln!("❌ No editor configured (set $VISUAL or $EDITOR).");
+            eprintln!("   Edit this file directly instead: {}", path.display());
+        }
         return 1;
     };
 
     if !path.exists()
         && let Err(err) = write_default_at(&path)
     {
-        eprintln!("❌ Could not create {}: {err}", path.display());
+        if json {
+            print!(
+                "{}",
+                crate::formats::render_json(&serde_json::json!({
+                    "ok": false,
+                    "path": path.display().to_string(),
+                    "error": format!("Could not create {}: {err}", path.display()),
+                }))
+            );
+        } else {
+            eprintln!("❌ Could not create {}: {err}", path.display());
+        }
         return 1;
     }
 
     let status = Command::new(&program).args(&extra_args).arg(&path).status();
 
     match status {
-        Ok(status) if status.success() => 0,
+        Ok(status) if status.success() => {
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": true,
+                        "path": path.display().to_string(),
+                        "editor": program.display().to_string(),
+                    }))
+                );
+            }
+            0
+        }
         Ok(status) => {
-            eprintln!("❌ {} exited with {status}", program.display());
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "editor": program.display().to_string(),
+                        "error": format!("{} exited with {status}", program.display()),
+                    }))
+                );
+            } else {
+                eprintln!("❌ {} exited with {status}", program.display());
+            }
             1
         }
         Err(err) => {
-            eprintln!("❌ Could not run {}: {err}", program.display());
-            eprintln!("   Edit this file directly instead: {}", path.display());
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "editor": program.display().to_string(),
+                        "error": format!("Could not run {}: {err}", program.display()),
+                        "hint": format!("Edit this file directly instead: {}", path.display()),
+                    }))
+                );
+            } else {
+                eprintln!("❌ Could not run {}: {err}", program.display());
+                eprintln!("   Edit this file directly instead: {}", path.display());
+            }
             1
         }
     }
@@ -438,11 +610,22 @@ fn split_command(value: &str) -> Vec<String> {
 }
 
 fn show(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
+    let json = wants_json(overrides);
     let (config, source) = match effective_config(command, overrides) {
         Ok(result) => result,
         Err(err) => {
-            eprintln!("❌ {err}");
-            eprintln!("   hint: run `infors config check` to locate the problem");
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "error": err,
+                    }))
+                );
+            } else {
+                eprintln!("❌ {err}");
+                eprintln!("   hint: run `infors config check` to locate the problem");
+            }
             return 1;
         }
     };
@@ -450,13 +633,27 @@ fn show(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
     let body = match serde_json::to_string_pretty(&config) {
         Ok(body) => body,
         Err(err) => {
-            eprintln!("❌ Could not render the configuration: {err}");
+            if json {
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "error": format!("Could not render the configuration: {err}"),
+                    }))
+                );
+            } else {
+                eprintln!("❌ Could not render the configuration: {err}");
+            }
             return 1;
         }
     };
 
-    println!("// Effective infors configuration: defaults <- {source} <- CLI flags");
-    println!("{body}");
+    if json {
+        println!("{body}");
+    } else {
+        println!("// Effective infors configuration: defaults <- {source} <- CLI flags");
+        println!("{body}");
+    }
     0
 }
 
@@ -548,6 +745,7 @@ SUBCOMMANDS:
 OPTIONS:
       --config <path>  Use a specific config file
       --no-config      Ignore config files and use built-in defaults
+      --json           Print the result as JSON instead of text
       --shell          (path) print `export XDG_CONFIG_HOME=...`
   -f, --force          (init) overwrite an existing config with the defaults
   -h, --help           Show this help message and exit
@@ -558,6 +756,7 @@ EXAMPLES:
   infors config init                 🔧 Create it if missing
   infors config show                 👀 What values actually run?
   infors config show --memory-unit gib  🔬 …including this flag
+  infors config show --json          🧾 The effective config for scripts
   infors config schema               🧾 Feed it to your editor/LSP
   infors config edit                 ✏️  Change it in $EDITOR
 "#
