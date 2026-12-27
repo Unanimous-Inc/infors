@@ -26,6 +26,7 @@ pub mod donut;
 pub mod enums;
 pub mod extras;
 pub mod helper;
+pub mod image;
 // Some parsers are only consumed by the macOS or FreeBSD collectors, so each
 // target sees part of this module as unused.
 #[allow(dead_code)]
