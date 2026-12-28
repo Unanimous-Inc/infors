@@ -108,6 +108,44 @@ pub struct Logo {
     pub padding: LogoPadding,
 }
 
+impl Logo {
+    /// Checks the logo block for values that would make a run fail or
+    /// silently fall back: unknown kinds and protocols, and an image logo
+    /// with no source. Returns human-readable problems, empty when the block
+    /// is safe to run.
+    pub fn validate(&self) -> Vec<String> {
+        let mut problems = Vec::new();
+        let kind = self.logo_type.as_deref().map(str::trim).unwrap_or("");
+        if !kind.is_empty() && !matches!(kind, "auto" | "file" | "image") {
+            problems.push(format!(
+                "logo.type: unknown value \"{kind}\" (expected one of: auto, file, image)"
+            ));
+        }
+        if let Some(protocol) = self
+            .protocol
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            let normalized = protocol.to_ascii_lowercase();
+            if !matches!(normalized.as_str(), "auto" | "kitty" | "sixel" | "ascii") {
+                problems.push(format!(
+                    "logo.protocol: unknown value \"{protocol}\" (expected one of: auto, kitty, sixel, ascii)"
+                ));
+            }
+        }
+        if kind == "image" {
+            let source = self.source.as_deref().map(str::trim).unwrap_or("");
+            if source.is_empty() {
+                problems.push(
+                    "logo.source: logo.type is \"image\" but logo.source is empty".to_string(),
+                );
+            }
+        }
+        problems
+    }
+}
+
 /// Padding applied around the ASCII logo.
 #[derive(Debug, Deserialize, Serialize, Clone, Default)]
 pub struct LogoPadding {
@@ -257,6 +295,12 @@ impl Flags {
                 ));
             }
         }
+        if self.columns > 8 {
+            warnings.push(format!(
+                "columns: {} is above the maximum of 8 (expected 0-8)",
+                self.columns
+            ));
+        }
         warnings
     }
 }
@@ -286,3 +330,92 @@ impl Flags {
 //         }
 //     }
 // }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_flags_and_logo_validate_clean() {
+        assert!(Flags::default().validate().is_empty());
+        assert!(Logo::default().validate().is_empty());
+        for columns in [0, 1, 8] {
+            let flags = Flags {
+                columns,
+                ..Flags::default()
+            };
+            assert!(flags.validate().is_empty(), "columns {columns} is valid");
+        }
+    }
+
+    #[test]
+    fn flags_validate_rejects_a_column_count_above_eight() {
+        let flags = Flags {
+            columns: 9,
+            ..Flags::default()
+        };
+        let warnings = flags.validate();
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].contains("columns: 9"), "{warnings:?}");
+    }
+
+    #[test]
+    fn logo_validate_reports_unknown_kind_and_protocol() {
+        let logo = Logo {
+            logo_type: Some("weird".to_string()),
+            protocol: Some("wat".to_string()),
+            ..Logo::default()
+        };
+        let problems = logo.validate();
+        assert_eq!(problems.len(), 2, "{problems:?}");
+        assert!(
+            problems[0].contains("logo.type") && problems[0].contains("weird"),
+            "{problems:?}"
+        );
+        assert!(
+            problems[1].contains("logo.protocol") && problems[1].contains("wat"),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn logo_validate_requires_a_source_for_image_logos() {
+        let logo = Logo {
+            logo_type: Some("image".to_string()),
+            ..Logo::default()
+        };
+        let problems = logo.validate();
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].contains("logo.source"), "{problems:?}");
+
+        let blank = Logo {
+            source: Some("   ".to_string()),
+            ..logo
+        };
+        assert_eq!(blank.validate().len(), 1, "a blank source is still empty");
+
+        let filled = Logo {
+            source: Some("~/logo.png".to_string()),
+            ..blank
+        };
+        assert!(filled.validate().is_empty());
+    }
+
+    #[test]
+    fn logo_validate_accepts_the_documented_values() {
+        for kind in ["auto", "file", "image", ""] {
+            for protocol in ["auto", "kitty", "sixel", "ascii", "KITTY"] {
+                let logo = Logo {
+                    logo_type: Some(kind.to_string()),
+                    source: Some("logo.png".to_string()),
+                    protocol: Some(protocol.to_string()),
+                    padding: LogoPadding::default(),
+                };
+                assert!(
+                    logo.validate().is_empty(),
+                    "kind {kind} with protocol {protocol} should be valid"
+                );
+            }
+        }
+    }
+}
