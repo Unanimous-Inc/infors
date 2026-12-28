@@ -1,5 +1,5 @@
 Name:           infors
-Version:        2.1.0
+Version:        3.0.0
 Release:        1%{?dist}
 Summary:        a modern, minimal, and the fastest system info tool, written in Rust.
 
@@ -40,6 +40,11 @@ gzip -9n %{buildroot}%{_mandir}/man1/infors.1
 %{_mandir}/man1/infors.1.gz
 
 %changelog
+* Tue Dec 29 2026 ArtificialXDev <shahzain@ArtificialX.Dev> - 3.0.0-1
+- Network modules (wifi, vpn, opt-in public IP), desktop extras, process and load coverage
+- markdown/html/yaml output, --layout and --columns, image logos, auto theme
+- Time-boxed external commands, cached desktop probe, JSON for every config/cache/list command
+
 * Mon Dec 14 2026 ArtificialXDev <shahzain@ArtificialX.Dev> - 2.1.0-1
 - Bundled color themes with --theme/--list-themes, user-defined theme files, the infors config
   subcommands, an optional collector cache with --timing, wider distro coverage, and macOS/FreeBSD

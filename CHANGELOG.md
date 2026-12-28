@@ -6,6 +6,16 @@ All notable changes to infors are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-29
+
+Modules, layouts and output formats for infors 3.0: network modules (wifi, vpn, opt-in public IP
+address), the desktop extras (time, sound, wallpaper, editor), process/load/users/swap coverage,
+`--format markdown|html|yaml`, `--layout` and `--columns`, image logos over kitty graphics and
+sixel, `--theme auto`, and JSON output for every `config`, `cache` and list command. Every external
+command is time-boxed, the desktop probe is cached, and `--modules` accepts `break` as a spacer.
+Windows binaries are no longer built or attached: Windows installs through WSL, and the Linux
+packages, the Homebrew formula and the Nix flake remain.
+
 ### Added
 
 - `--list-options --json` prints the configuration reference as JSON: `sections[].options[]` with

@@ -56,9 +56,9 @@ Every release also publishes prebuilt binaries on the
 
 | Platform | File to download |
 | --- | --- |
-| Debian / Ubuntu | `infors-2.1.0-debian-x86_64.deb`, `infors-2.1.0-debian-aarch64.deb` |
-| Fedora / RHEL / CentOS | `infors-2.1.0-rhel-x86_64.rpm` |
-| Other Linux | `infors-2.1.0-linux-x86_64.tar.gz`, `infors-2.1.0-linux-aarch64.tar.gz` |
+| Debian / Ubuntu | `infors-3.0.0-debian-x86_64.deb`, `infors-3.0.0-debian-aarch64.deb` |
+| Fedora / RHEL / CentOS | `infors-3.0.0-rhel-x86_64.rpm` |
+| Other Linux | `infors-3.0.0-linux-x86_64.tar.gz`, `infors-3.0.0-linux-aarch64.tar.gz` |
 | Windows | None — install the Linux build inside [WSL](https://learn.microsoft.com/windows/wsl/); see [Windows: install through WSL](#windows-install-through-wsl) |
 
 Homebrew and winget are **not published yet**, and there is no AUR package: there is no
@@ -71,24 +71,24 @@ the formula or run `cargo install infors`. Per-platform commands follow.
 ### Debian / Ubuntu (`.deb`)
 
 ```bash
-sudo dpkg -i infors-2.1.0-debian-x86_64.deb
-# ARM64: infors-2.1.0-debian-aarch64.deb
+sudo dpkg -i infors-3.0.0-debian-x86_64.deb
+# ARM64: infors-3.0.0-debian-aarch64.deb
 ```
 
 ### Fedora / RHEL / CentOS (`.rpm`)
 
 ```bash
-sudo rpm -i infors-2.1.0-rhel-x86_64.rpm
+sudo rpm -i infors-3.0.0-rhel-x86_64.rpm
 # or
-sudo dnf install infors-2.1.0-rhel-x86_64.rpm
+sudo dnf install infors-3.0.0-rhel-x86_64.rpm
 ```
 
 ### Other Linux distributions (`.tar.gz`)
 
 ```bash
-tar -xzf infors-2.1.0-linux-x86_64.tar.gz
+tar -xzf infors-3.0.0-linux-x86_64.tar.gz
 ./infors
-# ARM64: infors-2.1.0-linux-aarch64.tar.gz
+# ARM64: infors-3.0.0-linux-aarch64.tar.gz
 ```
 
 ### Windows: install through WSL
