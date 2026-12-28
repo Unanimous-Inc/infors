@@ -27,11 +27,16 @@ pub const SCHEMA_VERSION: u32 = 1;
 
 /// Collectors that cost enough to be worth caching, with their default TTLs.
 ///
-/// Measured on a warm machine (release build): `theme` ~21 ms, `wm` ~17 ms, and
-/// `packages` up to ~25 ms on hosts that shell out to `rpm`/`xbps`; every other
-/// collector stays well under 10 ms, so caching them would only add I/O.
-/// Everything not listed here is live data.
+/// Measured on a warm machine (release build): `de` is by far the most
+/// expensive collector, because naming the desktop version spawns the
+/// desktop's own binary (`plasmashell --version` ~300-500 ms on Plasma 6,
+/// `gnome-shell --version`, ...); `theme` pays the same probe for its cache
+/// key, `packages` runs up to ~25 ms on hosts that shell out to `rpm`/`xbps`,
+/// and `wm` ~17 ms. Every other collector stays well under 10 ms, so caching
+/// them would only add I/O. Everything not listed here is live data.
 pub(crate) const CACHEABLE: &[(&str, u64)] = &[
+    // The desktop and its version only change on an upgrade.
+    ("de", 86_400),
     ("packages", 86_400),
     ("theme", 3_600),
     ("wm", 3_600),
@@ -1031,7 +1036,7 @@ mod tests {
     fn only_static_collectors_are_ever_cacheable() {
         let mut names: Vec<&str> = CACHEABLE.iter().map(|(name, _)| *name).collect();
         names.sort_unstable();
-        assert_eq!(names, ["packages", "theme", "wm", "wsl"]);
+        assert_eq!(names, ["de", "packages", "theme", "wm", "wsl"]);
 
         for (name, ttl) in CACHEABLE {
             assert!(*ttl > 0, "{name} must have a real TTL");
