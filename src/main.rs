@@ -105,15 +105,7 @@ fn main() {
     }
 
     if let Some(module_names) = &overrides.modules {
-        layout = module_names
-            .iter()
-            .map(|name| {
-                config::settings::LayoutItem::Module(config::settings::ModuleEntry {
-                    module_type: Some(name.clone()),
-                    ..Default::default()
-                })
-            })
-            .collect();
+        layout = config::settings::compose_layout(module_names);
     }
 
     apply_layout_overrides(&mut layout, &overrides);
