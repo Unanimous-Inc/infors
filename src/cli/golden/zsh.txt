@@ -6,7 +6,7 @@ _infors() {
     shells=(bash zsh fish powershell nushell elvish)
 
     _arguments -s \
-        '--modules[Build the layout from a module list (comma-separated)]:modules:($modules)' \
+        '--modules[Build the layout from a module list (comma-separated; break adds a spacer)]:modules:($modules)' \
         '--only[Render only listed modules (comma-separated)]:modules:($modules)' \
         '--hide[Hide listed modules (comma-separated)]:modules:($modules)' \
         '--theme[Use a color theme, bundled or from the themes dir]:theme:($themes)' \

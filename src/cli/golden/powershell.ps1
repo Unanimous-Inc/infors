@@ -24,7 +24,7 @@ Register-ArgumentCompleter -Native -CommandName 'infors' -ScriptBlock {
         '--theme' = 'Use a color theme, bundled or from the themes dir'
         '--list-themes' = 'List every theme with its source and preview line'
         '--no-theme' = 'Ignore config/CLI themes and use the built-in default'
-        '--modules' = 'Build the layout from a module list (comma-separated)'
+        '--modules' = 'Build the layout from a module list (comma-separated; break adds a spacer)'
         '--only' = 'Render only listed modules (comma-separated)'
         '--hide' = 'Hide listed modules (comma-separated)'
         '--ascii_distro' = 'Override detected distro (e.g., ubuntu, arch, arch_small)'

@@ -185,7 +185,7 @@ pub const OPTIONS: &[CliOption] = &[
     valued(
         "--modules",
         "<list>",
-        "Build the layout from a module list (comma-separated)",
+        "Build the layout from a module list (comma-separated; break adds a spacer)",
     ),
     valued(
         "--only",

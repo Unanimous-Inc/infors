@@ -16,7 +16,7 @@
       --theme <name>       Use a color theme, bundled or from the themes dir
       --list-themes        List every theme with its source and preview line
       --no-theme           Ignore config/CLI themes and use the built-in default
-      --modules <list>     Build the layout from a module list (comma-separated)
+      --modules <list>     Build the layout from a module list (comma-separated; break adds a spacer)
       --list-modules       List every module name accepted in the layout
       --completions <sh>   Print shell completions (bash, zsh, fish, powershell, nushell, elvish)
 
