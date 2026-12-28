@@ -592,6 +592,9 @@ fn parse_module_list(flag: &str, value: &str) -> Result<Vec<String>, i32> {
         .collect();
 
     for entry in &entries {
+        if flag == "--modules" && entry.eq_ignore_ascii_case("break") {
+            continue;
+        }
         if !crate::core::is_known_module(entry) {
             let names = crate::core::module_names();
             let hint = crate::config::diagnostics::suggest(entry, &names)
@@ -667,7 +670,7 @@ EXAMPLES:
   infors --json                  🧾 Machine-readable output for scripts
   infors --timing                ⏱️  Show per-module wall time on stderr
   infors --refresh               🔄 Rebuild the on-disk cache
-  infors --modules cpu,memory    🧩 Compose a layout on the fly
+  infors --modules cpu,memory    🧩 Compose a layout on the fly (break adds a spacer)
   infors cache stats             💽 What is cached, and how big is it?
   infors cache prune             🧹 Reclaim expired and corrupt entries
   infors cache clear --all       🗑️  Delete everything in the cache
@@ -1408,6 +1411,21 @@ mod tests {
                 doc.key
             );
         }
+    }
+
+    #[test]
+    fn modules_accept_break_while_only_and_hide_reject_it() {
+        let overrides = parse(&["--modules", "cpu,break,memory"]).expect("valid modules");
+        assert_eq!(
+            overrides.modules,
+            Some(vec![
+                "cpu".to_string(),
+                "break".to_string(),
+                "memory".to_string()
+            ])
+        );
+        assert_eq!(parse(&["--only", "break"]).err(), Some(1));
+        assert_eq!(parse(&["--hide", "break"]).err(), Some(1));
     }
 
     #[test]
