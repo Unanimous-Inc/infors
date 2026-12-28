@@ -459,9 +459,13 @@ C:\Users\<username>\AppData\Roaming\infors\config.jsonc
 
 The file uses JSON with comments (JSONC), so you can keep inline explanations next to your settings. It combines the previous trio of files into a single document with clear sections:
 
+- `theme` — Color theme name: `"default"`, a bundled theme, `"auto"`, or a theme from your themes directory.
 - `flags` — Display and formatting toggles.
+- `cache` — Optional on-disk cache settings (see [Caching](#-caching)).
 - `modules` *(alias `layout`)* — Output order, headings, and custom rows.
 - *(optional)* `logo` — Override ASCII art source or padding. Omitted keys fall back to defaults.
+
+The generated file also starts with a `$schema` key pointing at the bundled JSON Schema for editor autocomplete.
 
 ### flags section
 
@@ -684,7 +688,7 @@ Entries are versioned with a schema tag and the collector name. Corrupt, truncat
 
 `cache clear` never guesses: with neither `--all` nor `--collector` it prints how much it would remove and exits non-zero, and `--yes` alone means "yes, everything". Nothing outside the cache directory is ever touched, and a cache directory that does not exist is reported as empty instead of as an error. The output is plain text with no color, so `infors cache stats | grep packages` works in scripts.
 
-Every `infors cache` action also accepts `--json` (or `--format json`). `cache stats --json` reports `dir`, `exists`, `enabled`, `max_bytes`, `evictions`, the totals and a `collectors` array whose rows carry `collector`, `entries`, `bytes`, `oldest_age`, `newest_age`, `ttl` and `state`. `clear` and `prune` report what they removed, kept and failed to remove, and still exit non-zero on a refusal or a failed delete.
+Every `infors cache` action also accepts `--json` (or `--format json`). `cache stats --json` reports `dir`, `exists`, `enabled`, `max_bytes`, `evictions`, the totals (`total_entries`, `total_bytes`, `reclaimable_entries`, `reclaimable_bytes`) and a `collectors` array whose rows carry `collector`, `entries`, `bytes`, `oldest_age`, `newest_age`, `ttl` and `state` (`live`, `expired`, `corrupt`, `stale-schema`, `unknown`, or `null` for a collector with no entries). `cache clear --json` reports `deleted`, `removed`, `removed_bytes`, `collectors`, `failed` and `dir_missing` (or `would_remove_entries`, `would_remove_bytes` and `error` when it refuses), and `cache prune --json` reports `removed`, `removed_bytes`, `kept`, `kept_bytes`, `failed` and `removed_by_state`. Both still exit non-zero on a refusal or a failed delete.
 
 ## 🎯 Roadmap
 
