@@ -7,7 +7,7 @@
 //! * error attribution: turning a parser error into a `line:column` plus the
 //!   offending key path, so `infors config check` can point at the exact typo.
 
-use crate::config::settings::Config;
+use crate::config::settings::{Config, Logo};
 use serde_json::Value;
 use serde_json::map::Map;
 
@@ -519,6 +519,13 @@ pub enum CheckOutcome {
         flags: usize,
         modules: usize,
     },
+    /// The file parsed, but a run would abort on these problems.
+    Invalid {
+        problems: Vec<String>,
+        warnings: Vec<Warning>,
+        flags: usize,
+        modules: usize,
+    },
     /// The file did not parse.
     Failed {
         line: usize,
@@ -544,10 +551,22 @@ pub fn check(source: &str) -> CheckOutcome {
                     .into_iter()
                     .map(|warning| Warning::at(format!("flags.{warning}"), None)),
             );
-            CheckOutcome::Ok {
-                warnings,
-                flags: FLAGS_KEYS.len(),
-                modules: config.layout.len(),
+            let problems = config.logo.as_ref().map(Logo::validate).unwrap_or_default();
+            let flags = FLAGS_KEYS.len();
+            let modules = config.layout.len();
+            if problems.is_empty() {
+                CheckOutcome::Ok {
+                    warnings,
+                    flags,
+                    modules,
+                }
+            } else {
+                CheckOutcome::Invalid {
+                    problems,
+                    warnings,
+                    flags,
+                    modules,
+                }
             }
         }
         Err(error) => {
@@ -812,6 +831,53 @@ mod tests {
         assert_eq!(line_column(source, 2), (2, 1));
         assert_eq!(line_column(source, 3), (2, 2));
         assert_eq!(offset_of(source, 2, 2), 3);
+    }
+
+    #[test]
+    fn check_reports_logo_problems_that_abort_a_run() {
+        let source = r#"{ "logo": { "type": "image" } }"#;
+        match check(source) {
+            CheckOutcome::Invalid { problems, .. } => {
+                assert_eq!(problems.len(), 1, "{problems:?}");
+                assert!(problems[0].contains("logo.source"), "{problems:?}");
+            }
+            other => panic!("expected Invalid, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn check_reports_an_unknown_logo_protocol() {
+        let source = r#"{ "logo": { "type": "image", "source": "logo.png", "protocol": "wat" } }"#;
+        match check(source) {
+            CheckOutcome::Invalid { problems, .. } => {
+                assert_eq!(problems.len(), 1, "{problems:?}");
+                assert!(problems[0].contains("logo.protocol"), "{problems:?}");
+                assert!(problems[0].contains("wat"), "{problems:?}");
+            }
+            other => panic!("expected Invalid, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn check_accepts_a_valid_image_logo() {
+        let source =
+            r#"{ "logo": { "type": "image", "source": "logo.png", "protocol": "kitty" } }"#;
+        match check(source) {
+            CheckOutcome::Ok { warnings, .. } => assert!(warnings.is_empty(), "{warnings:?}"),
+            other => panic!("expected Ok, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn check_warns_about_a_column_count_above_eight() {
+        let source = r#"{ "flags": { "columns": 9 } }"#;
+        match check(source) {
+            CheckOutcome::Ok { warnings, .. } => {
+                assert_eq!(warnings.len(), 1, "{warnings:?}");
+                assert!(warnings[0].message.contains("columns"), "{warnings:?}");
+            }
+            other => panic!("expected Ok, got {other:?}"),
+        }
     }
 
     #[test]
