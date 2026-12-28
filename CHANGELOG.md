@@ -67,6 +67,10 @@ All notable changes to infors are documented here. The format follows
 
 ### Fixed
 
+- `infors config check` now reports the logo problems that make a run abort instead of passing a
+  config the run would reject. An unknown `logo.type` or `logo.protocol`, and an image logo with no
+  `logo.source`, are printed as problems and exit `1`; `config check --json` carries them in a
+  `problems` array with `ok: false`. A `flags.columns` value above 8 is reported as a warning.
 - `--list-options` now matches the shipped configuration: it lists `layout_mode`, `columns` and
   `public_ip`, `logo.type = "image"`, `logo.source` for images and `logo.protocol`,
   `cache.ttl_seconds.wsl`, and the `label`, `field` and `text` module aliases, and it no longer
