@@ -749,15 +749,7 @@ fn effective_config(
 
     let mut layout = config.layout.clone();
     if let Some(names) = &overrides.modules {
-        layout = names
-            .iter()
-            .map(|name| {
-                settings::LayoutItem::Module(settings::ModuleEntry {
-                    module_type: Some(name.clone()),
-                    ..Default::default()
-                })
-            })
-            .collect();
+        layout = settings::compose_layout(names);
     }
     crate::apply_layout_overrides(&mut layout, overrides);
     config.layout = layout;
