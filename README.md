@@ -648,12 +648,15 @@ Run `infors --help` to see the complete list of overrides.
 
 infors can cache the few collectors that are slow but rarely change, so repeat runs are faster:
 
-| Collector  | Default TTL | Cached value                    |
-| ---------- | ----------- | ------------------------------- |
-| `packages` | 86400 s     | The final package summary        |
-| `theme`    | 3600 s      | The desktop theme summary        |
-| `wm`       | 3600 s      | The window manager name          |
-| `wsl`      | 86400 s     | The Windows build behind WSL     |
+| Collector  | Default TTL | Cached value                                   |
+| ---------- | ----------- | ---------------------------------------------- |
+| `de`       | 86400 s     | The desktop name and version probe             |
+| `packages` | 86400 s     | The final package summary                       |
+| `theme`    | 3600 s      | The desktop theme summary                       |
+| `wm`       | 3600 s      | The window manager name                         |
+| `wsl`      | 86400 s     | The Windows build behind WSL                    |
+
+`de` is the one that matters most: naming the desktop version spawns the desktop's own binary (`plasmashell --version` on Plasma, `gnome-shell --version` on GNOME), which costs 300-500 ms on Plasma 6 — an order of magnitude more than every other collector put together. The value is keyed to the graphical session, so a second login never reuses another session's entry.
 
 Everything else is collected live on every run. Disk usage, memory, uptime, the now-playing song, battery state and CPU frequency are **never** cached.
 
@@ -662,7 +665,7 @@ The cache lives in `$XDG_CACHE_HOME/infors` (usually `~/.cache/infors`) on Linux
 ```jsonc
 "cache": {
     "enabled": true,
-    "ttl_seconds": { "packages": 86400, "theme": 3600, "wm": 3600, "wsl": 86400 },
+    "ttl_seconds": { "de": 86400, "packages": 86400, "theme": 3600, "wm": 3600, "wsl": 86400 },
     "dir": "",
     "max_bytes": 1048576
 }

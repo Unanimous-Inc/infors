@@ -323,14 +323,14 @@ The `cache` section stores the slowest collectors on disk between runs. It is an
 ```jsonc
 "cache": {
     "enabled": true,
-    "ttl_seconds": { "packages": 86400, "theme": 3600, "wm": 3600, "wsl": 86400 },
+    "ttl_seconds": { "de": 86400, "packages": 86400, "theme": 3600, "wm": 3600, "wsl": 86400 },
     "dir": "",
     "max_bytes": 1048576
 }
 ```
 
 - **enabled**: Master switch (default `true`). `--no-cache` disables it for a single run.
-- **ttl_seconds**: Per-collector lifetime in seconds. Only `packages`, `theme`, `wm` and the `wsl` module can be cached; setting a collector to `0` keeps it live.
+- **ttl_seconds**: Per-collector lifetime in seconds. Only `de`, `packages`, `theme`, `wm` and the `wsl` module can be cached; setting a collector to `0` keeps it live. `de` carries the desktop name and version because the version probe spawns the desktop's own binary (`plasmashell --version`, `gnome-shell --version`) and costs hundreds of milliseconds.
 - **dir**: Cache directory override. Empty uses `$XDG_CACHE_HOME/infors` (`~/.cache/infors`) on Linux and `%LOCALAPPDATA%\infors\cache` on Windows.
 - **max_bytes**: Size cap for the whole directory, in bytes (default `1048576`, 1 MiB). A write that would exceed it reclaims expired entries first and then evicts the oldest ones; `0` stops the cache from writing anything.
 

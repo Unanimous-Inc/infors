@@ -51,6 +51,11 @@ All notable changes to infors are documented here. The format follows
 
 ### Changed
 
+- The desktop probe is cached. Naming the desktop version spawns the desktop's own binary
+  (`plasmashell --version`, `gnome-shell --version`), which measured 300-500 ms on Plasma 6 — the
+  single largest cost of a run — so `de` now joins the cacheable collectors with a 86400 s default
+  TTL (`cache.ttl_seconds.de`). The entry is keyed to the graphical session like `wm`, so a second
+  login never reuses another session's value, and `--timing` reports it as a cache hit.
 - The `bash`, `zsh` and `fish` completions now complete module names for `--modules`,
   `--only` and `--hide`, theme names for `--theme` and the six supported shells for `--completions`,
   matching the powershell, nushell and elvish scripts.
