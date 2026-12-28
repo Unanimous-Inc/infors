@@ -629,7 +629,7 @@ Need a temporary tweak for screenshots or testing? infors now mirrors most `flag
 - `--config <path>` loads an alternate JSONC file. `--no-config` ignores files altogether and runs with the built-in defaults.
 - `--json` prints the collected system information as JSON for scripts and status bars; `--format markdown`, `--format html` and `--format yaml` render the same layout rows as a Markdown table, a self-contained HTML page or a YAML mapping. `--json` (or `--format json`) also works on `infors config`, `infors cache`, `--list-themes` and `--list-modules`.
 - `--no-color` (or `--plain`) disables ANSI colors; the `NO_COLOR` environment variable is honored too.
-- `--modules cpu,memory,disk` composes a layout on the fly, `--list-modules` shows every valid name (`--list-modules --json` prints `{"modules": [...]}`), and `--completions <shell>` prints completions for bash, zsh, fish, powershell, nushell or elvish.
+- `--modules cpu,memory,disk` composes a layout on the fly, and `break` in that list inserts a blank spacer line (`--modules cpu,break,memory`), the same as `"break"` in the config `modules` array. `--list-modules` shows every valid name (`--list-modules --json` prints `{"modules": [...]}`), and `--completions <shell>` prints completions for bash, zsh, fish, powershell, nushell or elvish.
 - `--disk-path /,/home` limits the disk module to specific mount points.
 - ASCII controls: `--ascii_distro <name>`, `--ascii_colors <list>`, `--custom_ascii_path <file>`, and `--color-blocks <glyph>`.
 - Image logos: `--logo-image <path>` renders a PNG or PPM logo through the kitty graphics or sixel protocol; `--logo-protocol <auto|kitty|sixel|ascii>` overrides detection.
