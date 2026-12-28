@@ -12,6 +12,26 @@ pub enum LayoutItem {
     Module(ModuleEntry),
 }
 
+/// Builds a layout from the names given to `--modules`.
+///
+/// The literal `break` becomes a spacer, matching the `modules` array in the
+/// config file; every other name is a module row with the default label.
+pub fn compose_layout(names: &[String]) -> Vec<LayoutItem> {
+    names
+        .iter()
+        .map(|name| {
+            if name.eq_ignore_ascii_case("break") {
+                LayoutItem::Break(name.clone())
+            } else {
+                LayoutItem::Module(ModuleEntry {
+                    module_type: Some(name.clone()),
+                    ..Default::default()
+                })
+            }
+        })
+        .collect()
+}
+
 /// Fine-grained configuration for how each block is displayed.
 /// Most fields correspond to a feature or formatting option.
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq)]
@@ -334,6 +354,32 @@ impl Flags {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compose_layout_turns_break_into_a_spacer() {
+        let names: Vec<String> = ["cpu", "break", "Memory", "BREAK"]
+            .iter()
+            .map(|name| name.to_string())
+            .collect();
+        let layout = compose_layout(&names);
+        assert_eq!(layout.len(), 4);
+        match &layout[0] {
+            LayoutItem::Module(module) => assert_eq!(module.field_name(), Some("cpu")),
+            other => panic!("expected a module, got {other:?}"),
+        }
+        match &layout[1] {
+            LayoutItem::Break(value) => assert_eq!(value, "break"),
+            other => panic!("expected a spacer, got {other:?}"),
+        }
+        match &layout[2] {
+            LayoutItem::Module(module) => assert_eq!(module.field_name(), Some("Memory")),
+            other => panic!("expected a module, got {other:?}"),
+        }
+        match &layout[3] {
+            LayoutItem::Break(value) => assert_eq!(value, "BREAK"),
+            other => panic!("expected a spacer, got {other:?}"),
+        }
+    }
 
     #[test]
     fn default_flags_and_logo_validate_clean() {
