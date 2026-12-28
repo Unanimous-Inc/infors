@@ -173,6 +173,7 @@ struct CollectContext {
     wm: OnceCell<Option<String>>,
     wm_from_cache: OnceCell<bool>,
     de: OnceCell<Option<String>>,
+    de_from_cache: OnceCell<bool>,
 }
 
 impl CollectContext {
@@ -183,6 +184,7 @@ impl CollectContext {
             wm: OnceCell::new(),
             wm_from_cache: OnceCell::new(),
             de: OnceCell::new(),
+            de_from_cache: OnceCell::new(),
         }
     }
 
@@ -207,9 +209,26 @@ impl CollectContext {
         self.de
             .get_or_init(|| {
                 let wm = self.get_wm();
-                get_de(self.flags.de_version, wm.as_deref())
+                // Naming the desktop version spawns the desktop's own binary,
+                // which costs hundreds of milliseconds on Plasma; the answer
+                // only changes with an upgrade, and the same session gating as
+                // the window manager keeps logins from sharing an entry.
+                let variant = format!(
+                    "version={};{}",
+                    self.flags.de_version,
+                    Cache::session_fingerprint()
+                );
+                let (de, cached) = self.cache.resolve("de", &variant, || {
+                    get_de(self.flags.de_version, wm.as_deref())
+                });
+                let _ = self.de_from_cache.set(cached);
+                de
             })
             .clone()
+    }
+
+    fn de_was_cached(&self) -> bool {
+        *self.de_from_cache.get().unwrap_or(&false)
     }
 }
 
@@ -648,6 +667,7 @@ impl Core {
             ModuleKind::De => {
                 data.wm = context.get_wm();
                 data.de = context.get_de();
+                from_cache = context.de_was_cached();
             }
             ModuleKind::Cpu => {
                 data.cpu = get_cpu(
@@ -1183,7 +1203,10 @@ mod tests {
             .unwrap_or_default();
         for name in &written {
             assert!(
-                matches!(name.as_str(), "packages.json" | "wm.json" | "theme.json"),
+                matches!(
+                    name.as_str(),
+                    "de.json" | "packages.json" | "wm.json" | "theme.json"
+                ),
                 "unexpected cache file: {name}"
             );
         }
@@ -1247,5 +1270,31 @@ mod tests {
         assert!(json.contains("\"packages\""));
 
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn desktop_probe_is_served_from_the_cache_on_the_second_run() {
+        let env = session_env_lock();
+        env.set_var("DESKTOP_SESSION", "plasma");
+        env.remove_var("WAYLAND_DISPLAY");
+        env.set_var("PATH", "/nonexistent");
+
+        let dir = temp_dir("de_cache");
+        let cache = Cache::new(cache_config(&dir));
+
+        let cold = CollectContext::new(settings::Flags::default(), cache.clone());
+        let first = cold.get_de();
+        assert_eq!(first.as_deref(), Some("Plasma"));
+        assert!(!cold.de_was_cached(), "a cold run must collect the desktop");
+
+        let warm = CollectContext::new(settings::Flags::default(), cache);
+        assert_eq!(warm.get_de(), first);
+        assert!(
+            warm.de_was_cached(),
+            "the desktop probe must not run again while the entry is fresh"
+        );
+
+        fs::remove_dir_all(dir).ok();
+        drop(env);
     }
 }
