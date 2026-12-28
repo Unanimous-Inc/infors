@@ -913,6 +913,12 @@ pub const OPTION_DOCS: &[OptionDoc] = &[
     },
     OptionDoc {
         section: "cache",
+        key: "ttl_seconds.de",
+        values: "<seconds>",
+        description: "Desktop name and version probe (default 86400).",
+    },
+    OptionDoc {
+        section: "cache",
         key: "ttl_seconds.packages",
         values: "<seconds>",
         description: "Package counts (default 86400).",
