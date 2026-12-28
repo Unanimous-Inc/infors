@@ -67,6 +67,9 @@ All notable changes to infors are documented here. The format follows
 
 ### Fixed
 
+- `--modules` now accepts the literal `break`, inserting a blank spacer line the same way the config
+  `modules` array does (`--modules cpu,break,memory`); before it was rejected as an unknown module.
+  `--only` and `--hide` still reject it, since there is nothing to filter.
 - `infors config check` now reports the logo problems that make a run abort instead of passing a
   config the run would reject. An unknown `logo.type` or `logo.protocol`, and an image logo with no
   `logo.source`, are printed as problems and exit `1`; `config check --json` carries them in a
