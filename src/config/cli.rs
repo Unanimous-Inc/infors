@@ -362,6 +362,7 @@ fn check(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
                         "path": path.display().to_string(),
                         "flags": flags,
                         "modules": modules,
+                        "problems": Vec::<String>::new(),
                         "warnings": warnings,
                     }))
                 );
@@ -386,6 +387,49 @@ fn check(command: &ConfigCommand, overrides: &CliOverrides) -> i32 {
                 }
             }
             0
+        }
+        CheckOutcome::Invalid {
+            problems,
+            warnings,
+            flags,
+            modules,
+        } => {
+            if json {
+                let warnings: Vec<serde_json::Value> = warnings
+                    .iter()
+                    .map(|warning| {
+                        serde_json::json!({
+                            "message": warning.message,
+                            "line": warning.line,
+                            "column": warning.column,
+                        })
+                    })
+                    .collect();
+                print!(
+                    "{}",
+                    crate::formats::render_json(&serde_json::json!({
+                        "ok": false,
+                        "path": path.display().to_string(),
+                        "flags": flags,
+                        "modules": modules,
+                        "problems": problems,
+                        "warnings": warnings,
+                    }))
+                );
+            } else {
+                eprintln!(
+                    "❌ Config has {} problem(s): {}",
+                    problems.len(),
+                    path.display()
+                );
+                for problem in &problems {
+                    eprintln!("   - {problem}");
+                }
+                for warning in &warnings {
+                    eprintln!("⚠️ {}", warning.message);
+                }
+            }
+            1
         }
         CheckOutcome::Failed {
             line,
