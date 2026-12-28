@@ -128,7 +128,7 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `config init [--force]`  
   Write the bundled default config when the file is missing. `--force` overwrites an existing file with the defaults.
 - `config check`  
-  Parse the active config (or the `--config` path). On failure it reports `file:line:column`, the offending key, and a hint. Exits `0` when the file parses, `1` otherwise.
+  Parse the active config (or the `--config` path). On failure it reports `file:line:column`, the offending key, and a hint. Exits `0` when the file parses and a run would start, `1` when it does not parse or when the config carries a problem a run would abort on (an image logo with no `logo.source`, or an unknown `logo.protocol`). A `flags.columns` above 8 is a warning.
 - `config edit`  
   Open the config in `$VISUAL`, falling back to `$EDITOR`. Prints a clear error when neither is set.
 - `config show`  
@@ -136,7 +136,7 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `config schema`  
   Print the bundled JSON Schema so editors can reference it without the file on disk.
 
-Every `config` action accepts `--json` (or `--format json`): `show` prints the effective config as plain JSON with no comment line, `path` prints `{"path": ...}` (plus `"shell"` with `--shell`), `check` prints `{"ok": true, "flags": N, "modules": N, "warnings": [...]}` or a failure object with `error` and `hint` (plus `line`, `column` and `key` when the file parsed far enough), and `init`/`edit` report `ok` and `path`. The default text output is unchanged.
+Every `config` action accepts `--json` (or `--format json`): `show` prints the effective config as plain JSON with no comment line, `path` prints `{"path": ...}` (plus `"shell"` with `--shell`), `check` prints `{"ok": true, "flags": N, "modules": N, "problems": [], "warnings": [...]}`, a `problems` array with `ok: false` for a config a run would abort on, or a parse failure object with `error` and `hint` (plus `line`, `column` and `key` when the file parsed far enough), and `init`/`edit` report `ok` and `path`. The default text output is unchanged.
 
 Unknown keys and unknown module names are reported on stderr as warnings with a "did you mean" suggestion. They never abort a run, so existing configs keep working.
 
