@@ -2160,3 +2160,27 @@ fn config_check_fails_on_an_unknown_logo_protocol() {
     assert!(stderr(&ok).is_empty(), "stderr was: {}", stderr(&ok));
 }
 
+#[test]
+fn config_check_warns_about_a_column_count_above_eight() {
+    let sandbox = Sandbox::new("config-check-columns");
+    let fixture = sandbox.write("columns.jsonc", r#"{ "flags": { "columns": 9 } }"#);
+    let path = fixture.to_str().expect("utf-8 path");
+
+    let output = sandbox.run(&["config", "check", "--config", path]);
+    assert_success(&output);
+    assert!(
+        stdout(&output).contains("Config OK with 1 warning(s)"),
+        "columns above 8 should be one warning:\n{}",
+        stdout(&output)
+    );
+    let err = stderr(&output);
+    assert!(err.contains("columns"), "{err}");
+    assert!(err.contains("9"), "{err}");
+
+    let json = sandbox.run(&["config", "check", "--json", "--config", path]);
+    assert_success(&json);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&json)).expect("valid JSON");
+    assert_eq!(parsed["ok"], true);
+    assert_eq!(parsed["warnings"].as_array().expect("warnings").len(), 1);
+    assert_eq!(parsed["problems"].as_array().expect("problems").len(), 0);
+}
