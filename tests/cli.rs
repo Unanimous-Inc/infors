@@ -2184,3 +2184,58 @@ fn config_check_warns_about_a_column_count_above_eight() {
     assert_eq!(parsed["warnings"].as_array().expect("warnings").len(), 1);
     assert_eq!(parsed["problems"].as_array().expect("problems").len(), 0);
 }
+
+#[test]
+fn modules_cli_accepts_break_as_a_spacer() {
+    let sandbox = Sandbox::new("modules-break");
+    let output = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--no-color",
+        "--modules",
+        "distro,break,kernel",
+        "--ascii_distro",
+        "arch",
+        "--layout",
+        "stacked",
+    ]);
+    assert_success(&output);
+    let text = stdout(&output);
+    let lines: Vec<&str> = text.lines().collect();
+    let distro = lines
+        .iter()
+        .position(|line| line.contains("distro"))
+        .unwrap_or_else(|| panic!("distro row missing:\n{text}"));
+    let kernel = lines
+        .iter()
+        .position(|line| line.contains("kernel"))
+        .unwrap_or_else(|| panic!("kernel row missing:\n{text}"));
+    assert!(distro < kernel, "distro should come before kernel:\n{text}");
+    assert!(
+        lines[distro + 1..kernel]
+            .iter()
+            .any(|line| line.trim().is_empty()),
+        "`break` should leave a blank line between the rows:\n{text}"
+    );
+
+    let alone = sandbox.run(&[
+        "--no-config",
+        "--no-cache",
+        "--no-color",
+        "--modules",
+        "break",
+        "--ascii_distro",
+        "arch",
+    ]);
+    assert_success(&alone);
+
+    for flag in ["--only", "--hide"] {
+        let rejected = sandbox.run(&["--no-config", flag, "break"]);
+        assert_failure(&rejected);
+        assert!(
+            stderr(&rejected).contains("Unknown module `break`"),
+            "{flag} should still reject break:\n{}",
+            stderr(&rejected)
+        );
+    }
+}
