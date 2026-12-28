@@ -72,6 +72,11 @@ All notable changes to infors are documented here. The format follows
 
 ### Fixed
 
+- The Nix flake ships a `flake.lock`. Without it, `nix run github:Unanimous-Inc/infors` from the
+  README failed for anyone with a fresh Nix install: Nix tried to write a lock file into the
+  read-only copy GitHub serves (`error: cannot write modified lock file of flake`). The lock pins
+  the same nixpkgs revision the flake already named, and the flake still builds after locking.
+
 - `--modules` now accepts the literal `break`, inserting a blank spacer line the same way the config
   `modules` array does (`--modules cpu,break,memory`); before it was rejected as an unknown module.
   `--only` and `--hide` still reject it, since there is nothing to filter.
