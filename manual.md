@@ -677,7 +677,7 @@ Combine with other tools:
 - **Layout helpers**
   - `--only cpu,memory,shell` — Render only the listed modules (order comes from the config).
   - `--hide gpu,colors` — Remove specific modules from the current layout.
-  - `--modules cpu,memory,disk` — Build the layout from scratch using the listed modules.
+  - `--modules cpu,memory,disk` — Build the layout from scratch using the listed modules; `break` in the list inserts a blank spacer line (`--modules cpu,break,memory`).
   - `--disk-path /,/home` — Limit the disk module to specific mount points.
   - `--layout side-by-side|stacked|columns` — Pick the logo/info arrangement.
   - `--columns <n>` — Set the column count for `columns` mode (`0` = auto).
