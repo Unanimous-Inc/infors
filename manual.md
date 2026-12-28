@@ -403,9 +403,9 @@ Validation is deliberately forgiving: unknown keys and unknown module names are 
 ⚠️ Config: unknown module "cupp" in modules[1] (did you mean "cpu"?)
 ```
 
-`config check` exits `0` when the file parses (warnings included) and `1` when it does not. `infors config --help` lists every subcommand, and every script from `--completions <shell>` completes them.
+`config check` exits `0` when the file parses and a run would start (warnings included) and `1` when it does not parse or when the config carries a problem a run would abort on: an image logo with no `logo.source`, or a `logo.protocol` that is not `auto`, `kitty`, `sixel` or `ascii`. `flags.columns` above 8 is reported as a warning. `infors config --help` lists every subcommand, and every script from `--completions <shell>` completes them.
 
-Every `infors config` action accepts `--json` (or `--format json`): `show` prints the effective config as plain JSON with no comment line, `path` prints `{"path": ...}` (plus `"shell"` with `--shell`), `check` prints `{"ok": true, "flags": N, "modules": N, "warnings": [...]}` or a failure object with `error` and `hint` (plus `line`, `column` and `key` when the file parsed far enough), and `init`/`edit` report `ok` and `path`. The default text output is unchanged.
+Every `infors config` action accepts `--json` (or `--format json`): `show` prints the effective config as plain JSON with no comment line, `path` prints `{"path": ...}` (plus `"shell"` with `--shell`), `check` prints `{"ok": true, "flags": N, "modules": N, "problems": [], "warnings": [...]}`, a `problems` array with `ok: false` for a config a run would abort on, or a parse failure object with `error` and `hint` (plus `line`, `column` and `key` when the file parsed far enough), and `init`/`edit` report `ok` and `path`. The default text output is unchanged.
 
 ---
 
