@@ -2092,3 +2092,71 @@ fn list_options_json_covers_the_reference_and_text_stays_readable() {
         assert!(!json.contains("keyColor"));
     }
 }
+
+#[test]
+fn config_check_fails_on_a_logo_problem_that_aborts_a_run() {
+    let sandbox = Sandbox::new("config-check-logo");
+    let fixture = sandbox.write("image.jsonc", r#"{ "logo": { "type": "image" } }"#);
+    let path = fixture.to_str().expect("utf-8 path");
+
+    let output = sandbox.run(&["config", "check", "--config", path]);
+    assert_failure(&output);
+    let err = stderr(&output);
+    assert!(
+        err.contains("Config has 1 problem(s)"),
+        "the problem count is missing:\n{err}"
+    );
+    assert!(
+        err.contains("logo.source") && err.contains("empty"),
+        "the problem must name logo.source:\n{err}"
+    );
+    assert!(
+        !stdout(&output).contains("Config OK"),
+        "a config a run would abort on must not be reported OK:\n{}",
+        stdout(&output)
+    );
+
+    let json = sandbox.run(&["config", "check", "--json", "--config", path]);
+    assert_failure(&json);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout(&json)).expect("valid JSON");
+    assert_eq!(parsed["ok"], false);
+    let problems = parsed["problems"].as_array().expect("problems");
+    assert_eq!(problems.len(), 1, "{parsed}");
+    assert!(
+        problems[0]
+            .as_str()
+            .expect("problem")
+            .contains("logo.source")
+    );
+    assert_eq!(parsed["warnings"].as_array().expect("warnings").len(), 0);
+}
+
+#[test]
+fn config_check_fails_on_an_unknown_logo_protocol() {
+    let sandbox = Sandbox::new("config-check-protocol");
+    let fixture = sandbox.write(
+        "protocol.jsonc",
+        r#"{ "logo": { "type": "image", "source": "logo.png", "protocol": "wat" } }"#,
+    );
+    let path = fixture.to_str().expect("utf-8 path");
+
+    let output = sandbox.run(&["config", "check", "--config", path]);
+    assert_failure(&output);
+    let err = stderr(&output);
+    assert!(err.contains("logo.protocol"), "{err}");
+    assert!(err.contains("wat"), "{err}");
+
+    let valid = sandbox.write(
+        "valid.jsonc",
+        r#"{ "logo": { "type": "image", "source": "logo.png", "protocol": "kitty" } }"#,
+    );
+    let ok = sandbox.run(&["config", "check", "--config", valid.to_str().unwrap()]);
+    assert_success(&ok);
+    assert!(
+        stdout(&ok).contains("Config OK"),
+        "a valid image logo must check clean:\n{}",
+        stdout(&ok)
+    );
+    assert!(stderr(&ok).is_empty(), "stderr was: {}", stderr(&ok));
+}
+
