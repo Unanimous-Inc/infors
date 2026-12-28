@@ -64,7 +64,7 @@ Collectors return nothing rather than failing when a value is unavailable, so a 
 - `--no-color`, `--plain`  
   Disable ANSI colors (also honors the `NO_COLOR` environment variable).
 - `--modules <LIST>`  
-  Build the layout from the listed modules (comma-separated).
+  Build the layout from the listed modules (comma-separated). The literal `break` inserts a blank spacer line, as it does in the config `modules` array.
 - `--list-modules`  
   List every module name accepted in the layout. With `--json`, print `{"modules": [...]}` instead.
 - `--completions <SHELL>`  
