@@ -595,13 +595,22 @@ infors config edit            # open it in $VISUAL / $EDITOR
    hint:  write `true` or `false` without quotes
 ```
 
+A file that parses can still stop a run: an image logo with no `logo.source`, or a `logo.protocol` that is not `auto`, `kitty`, `sixel` or `ascii`. `config check` reports those as problems and exits 1, so a pass means the run will start:
+
+```
+❌ Config has 1 problem(s): /home/you/.config/infors/config.jsonc
+   - logo.source: logo.type is "image" but logo.source is empty
+```
+
+A `flags.columns` value above 8 is reported as a warning, since only the command-line `--columns` rejects it outright.
+
 `config show` prints the merged result, so a screenshot setup is reproducible and reviewable — including flags from the command line:
 
 ```bash
 infors config show --memory-unit gib --only cpu,memory
 ```
 
-Every `infors config` action accepts `--json` (or `--format json`) for scripts. `config show --json` prints the effective config as plain JSON with no comment line, `config path --json` prints `{"path": ...}` (plus `"shell"` when `--shell` is given), `config check --json` prints `{"ok": true, ...}` or a failure object with `error` and `hint` (plus `line`, `column` and `key` when the file parsed far enough), and `config init`/`edit` report `ok` and `path`. The default text output is unchanged.
+Every `infors config` action accepts `--json` (or `--format json`) for scripts. `config show --json` prints the effective config as plain JSON with no comment line, `config path --json` prints `{"path": ...}` (plus `"shell"` when `--shell` is given), `config check --json` prints `{"ok": true, "flags": N, "modules": N, "problems": [], "warnings": [...]}`, a `problems` array with `ok: false` for a config a run would abort on, or a parse failure object with `error` and `hint` (plus `line`, `column` and `key` when the file parsed far enough). `config init` and `edit` report `ok` and `path`. The default text output is unchanged.
 
 Unknown keys and unknown module names only warn, so existing configs keep working:
 
