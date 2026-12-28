@@ -533,7 +533,11 @@ mod tests {
         assert_eq!(stats.total_entries, 0);
         assert_eq!(stats.total_bytes, 0);
         assert_eq!(stats.reclaimable_entries, 0);
-        assert_eq!(stats.rows.len(), 4, "every configured collector is listed");
+        assert_eq!(
+            stats.rows.len(),
+            CACHEABLE.len(),
+            "every configured collector is listed"
+        );
         assert!(stats.rows.iter().all(|row| row.state.is_none()));
     }
 
