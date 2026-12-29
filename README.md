@@ -147,7 +147,7 @@ musl binary.
 
 #### Nix (flake)
 
-The flake at the repository root builds the crate, pins nixpkgs by revision, and ships a dev shell with the toolchain plus the X11 libraries the resolution module links:
+The flake at the repository root builds the crate, locks nixpkgs in a committed `flake.lock`, and ships a dev shell with the toolchain plus the X11 libraries the resolution module links:
 
 ```bash
 # run the latest commit without installing anything
@@ -164,7 +164,7 @@ nix build .#default
 ./result/bin/infors --version
 ```
 
-`nix build .#default` and `apps.default` both resolve to the same binary. The flake names nixpkgs by commit; run `nix flake lock` in your clone once if you would rather carry a `flake.lock`.
+`nix build .#default` and `apps.default` both resolve to the same binary. `flake.lock` pins nixpkgs, so these commands work straight from a fresh clone and from the read-only copy GitHub serves, with no lock step of your own; run `nix flake update` when you want a newer nixpkgs. On a Nix that still gates flakes as experimental, add `--extra-experimental-features 'nix-command flakes'`.
 
 #### Docker
 

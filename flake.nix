@@ -1,8 +1,9 @@
 {
   description = "infors — fast, minimal, customizable system info tool";
 
-  # nixos-unstable @ 2026-12-09. Pinned by revision instead of shipping a
-  # generated flake.lock: run `nix flake lock` once to materialise the lock.
+  # nixos-unstable @ 2026-12-09. The revision is pinned here and in flake.lock,
+  # which has to be committed: a flake served from GitHub is read-only, so Nix
+  # cannot lock its inputs on the fly and refuses to run without one.
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/a349d4b3ce421fa2a68b233bf13609665ebf0884";
 
   outputs =
