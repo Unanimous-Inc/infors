@@ -6,7 +6,7 @@ homebrew-core, and microsoft/winget-pkgs).
 
 | Target | File | Status |
 | --- | --- | --- |
-| Arch Linux / AUR | [`PKGBUILD`](../PKGBUILD) | Ready to submit to the AUR; `sha256sums` is pinned to the `v2.1.0` tag tarball. |
+| Arch Linux / AUR | [`PKGBUILD`](../PKGBUILD) | Ready to submit to the AUR; `sha256sums` is pinned to the `v3.0.0` tag tarball. |
 | macOS / Linuxbrew | [`Formula/infors.rb`](../Formula/infors.rb) | Ready for a tap or `brew install --formula ./Formula/infors.rb`; builds from source on both Intel and Apple Silicon. |
 | Windows / winget | [`packaging/winget/`](winget/) | Template only. infors does not publish Windows binaries and winget has no WSL installer type, so it cannot be submitted while Windows installs go through WSL. |
 | Man page | [`infors.1`](../infors.1) | Generated from [`infors.1.md`](../infors.1.md) with Pandoc 3.4 (`pandoc -s -t man infors.1.md -o infors.1`); installed by the PKGBUILD, the Homebrew formula and the RPM spec. |

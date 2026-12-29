@@ -4,7 +4,7 @@ _pkgauthor=Unanimous-Inc
 _pkgname=infors
 
 pkgname=${_pkgname}
-pkgver=2.1.0
+pkgver=3.0.0
 pkgrel=1
 pkgdesc="Fast, minimal, customizable system info tool in Rust (Neofetch alternative)"
 arch=('x86_64' 'aarch64')
@@ -26,7 +26,7 @@ optdepends=(
   'curl: public IP lookup (--public-ip)'
 )
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('556c9886a23b4c6fc2a26dd28a6c14906dfe50448bf8871d87ada6efce7b539e')
+sha256sums=('576c96da57e3573ede0361f9fcc47cdf2e0144123e7f6b73e855412543953e2f')
 
 build() {
   cd "$srcdir/$pkgname-$pkgver"
