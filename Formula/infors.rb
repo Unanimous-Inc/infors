@@ -1,8 +1,8 @@
 class Infors < Formula
   desc "Fast, minimal, customizable system info tool in Rust"
   homepage "https://github.com/Unanimous-Inc/infors"
-  url "https://github.com/Unanimous-Inc/infors/archive/refs/tags/v2.1.0.tar.gz"
-  sha256 "556c9886a23b4c6fc2a26dd28a6c14906dfe50448bf8871d87ada6efce7b539e"
+  url "https://github.com/Unanimous-Inc/infors/archive/refs/tags/v3.0.0.tar.gz"
+  sha256 "576c96da57e3573ede0361f9fcc47cdf2e0144123e7f6b73e855412543953e2f"
   license "MIT"
   head "https://github.com/Unanimous-Inc/infors.git", branch: "main"
 

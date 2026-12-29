@@ -101,7 +101,7 @@ distribution, and the `wsl` extra module reports the Windows build behind it (fo
 
 ### Arch Linux: PKGBUILD prepared, not in the AUR yet
 
-The repository carries a `PKGBUILD` with the `v2.1.0` tarball hash, so Arch users can build and
+The repository carries a `PKGBUILD` with the `v3.0.0` tarball hash, so Arch users can build and
 install it with `makepkg`:
 
 ```bash
